@@ -1,0 +1,32 @@
+// Feature switches (PLAN.md section 5.5, docs/adr/0002). These are the release defaults and are
+// deliberately not user settings. Only a development host can turn them on, via an env variable.
+
+export interface Features {
+	readonly sync: boolean;
+	readonly submit: boolean;
+}
+
+export const FEATURES: Features = Object.freeze({ sync: false, submit: false });
+
+export const DEV_FEATURES_ENV = 'EULER_COMPANION_DEV_FEATURES';
+
+/**
+ * Returns the switches in effect. `isDevelopment` must be
+ * `context.extensionMode === ExtensionMode.Development`; outside development the env variable
+ * is ignored.
+ */
+export function resolveFeatures(isDevelopment: boolean, env: Record<string, string | undefined>): Features {
+	if (!isDevelopment) {
+		return FEATURES;
+	}
+	const wanted = new Set(
+		(env[DEV_FEATURES_ENV] ?? '')
+			.split(',')
+			.map((s) => s.trim().toLowerCase())
+			.filter(Boolean),
+	);
+	return Object.freeze({
+		sync: FEATURES.sync || wanted.has('sync'),
+		submit: FEATURES.submit || wanted.has('submit'),
+	});
+}
