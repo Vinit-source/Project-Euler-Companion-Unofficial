@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progress - Project Euler</title>
+</head>
+<body>
+<!-- Hand-written fixture for euler-companion-vscode tests. Tokens and answers are fake. -->
+<div id="container">
+<nav id="nav">
+<ul>
+<li><a href="archives">Archives</a></li>
+<li><a href="recent">Recent</a></li>
+<li><a href="progress">Progress</a></li>
+<li><a href="account">Account</a></li>
+<li><form class="csrf_form" method="post" action="sign_out">
+<input type="hidden" name="csrf_token" value="FAKE_SIGNOUT_TOKEN_123">
+<input type="image" src="images/icons/sign_out.png" alt="Sign Out" title="Sign Out">
+</form></li>
+</ul>
+</nav>
+<div id="content">
+<h2 id="progress_heading">Solved 3 out of 20 problems (15%)</h2>
+<div class="progress_bar"><div style="width:15%"></div></div>
+<h3>Problems Solved</h3>
+<div id="problems_solved_grids">
+<table id="grid_0" class="grid problems_solved_table">
+<tr><td class="tooltip problem_solved t_1"><a href="problem=1"><div>1</div></a><span class="tooltiptext_narrow">Problem 1<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=2"><div>2</div></a><span class="tooltiptext_narrow">Problem 2<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=3"><div>3</div></a><span class="tooltiptext_narrow">Problem 3<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_unsolved t_1"><a href="problem=4"><div>4</div></a><span class="tooltiptext_narrow">Problem 4<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=5"><div>5</div></a><span class="tooltiptext_narrow">Problem 5<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td></tr>
+<tr><td class="tooltip problem_unsolved t_0"><a href="problem=6"><div>6</div></a><span class="tooltiptext_narrow">Problem 6<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_solved t_1"><a href="problem=7"><div>7</div></a><span class="tooltiptext_narrow">Problem 7<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=8"><div>8</div></a><span class="tooltiptext_narrow">Problem 8<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=9"><div>9</div></a><span class="tooltiptext_narrow">Problem 9<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_unsolved t_1"><a href="problem=10"><div>10</div></a><span class="tooltiptext_narrow">Problem 10<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td></tr>
+</table>
+<table id="grid_1" class="grid problems_solved_table">
+<tr><td class="tooltip problem_unsolved t_2"><a href="problem=11"><div>11</div></a><span class="tooltiptext_narrow">Problem 11<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=12"><div>12</div></a><span class="tooltiptext_narrow">Problem 12<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_unsolved t_1"><a href="problem=13"><div>13</div></a><span class="tooltiptext_narrow">Problem 13<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=14"><div>14</div></a><span class="tooltiptext_narrow">Problem 14<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_solved t_0"><a href="problem=15"><div>15</div></a><span class="tooltiptext_narrow">Problem 15<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td></tr>
+<tr><td class="tooltip problem_unsolved t_1"><a href="problem=16"><div>16</div></a><span class="tooltiptext_narrow">Problem 16<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=17"><div>17</div></a><span class="tooltiptext_narrow">Problem 17<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=18"><div>18</div></a><span class="tooltiptext_narrow">Problem 18<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip four_digit problem_unsolved "><a href="problem=19"><div>19</div></a><span class="tooltiptext_narrow">Problem 19<br>Solved by 1234</span></td><td class="tooltip four_digit problem_unsolved "><a href="problem=20"><div>20</div></a><span class="tooltiptext_narrow">Problem 20<br>Solved by 1234</span></td></tr>
+</table>
+</div>
+<h3>Problems Solved by Level</h3>
+<!-- grid_levels repeats every problem grouped by level; it must never be counted. -->
+<table id="grid_levels" class="grid problems_solved_table">
+<tr><td class="tooltip problem_unsolved t_0"><a href="problem=3"><div>3</div></a><span class="tooltiptext_narrow">Problem 3<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=6"><div>6</div></a><span class="tooltiptext_narrow">Problem 6<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=9"><div>9</div></a><span class="tooltiptext_narrow">Problem 9<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_unsolved t_0"><a href="problem=12"><div>12</div></a><span class="tooltiptext_narrow">Problem 12<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_solved t_0"><a href="problem=15"><div>15</div></a><span class="tooltiptext_narrow">Problem 15<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td></tr>
+<tr><td class="tooltip problem_unsolved t_0"><a href="problem=18"><div>18</div></a><span class="tooltiptext_narrow">Problem 18<br>Solved by 1234<br>Difficulty: Level 0 [5%]</span></td><td class="tooltip problem_solved t_1"><a href="problem=1"><div>1</div></a><span class="tooltiptext_narrow">Problem 1<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_1"><a href="problem=4"><div>4</div></a><span class="tooltiptext_narrow">Problem 4<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_solved t_1"><a href="problem=7"><div>7</div></a><span class="tooltiptext_narrow">Problem 7<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_1"><a href="problem=10"><div>10</div></a><span class="tooltiptext_narrow">Problem 10<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td></tr>
+<tr><td class="tooltip problem_unsolved t_1"><a href="problem=13"><div>13</div></a><span class="tooltiptext_narrow">Problem 13<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_1"><a href="problem=16"><div>16</div></a><span class="tooltiptext_narrow">Problem 16<br>Solved by 1234<br>Difficulty: Level 1 [10%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=2"><div>2</div></a><span class="tooltiptext_narrow">Problem 2<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=5"><div>5</div></a><span class="tooltiptext_narrow">Problem 5<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=8"><div>8</div></a><span class="tooltiptext_narrow">Problem 8<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td></tr>
+<tr><td class="tooltip problem_unsolved t_2"><a href="problem=11"><div>11</div></a><span class="tooltiptext_narrow">Problem 11<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=14"><div>14</div></a><span class="tooltiptext_narrow">Problem 14<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip problem_unsolved t_2"><a href="problem=17"><div>17</div></a><span class="tooltiptext_narrow">Problem 17<br>Solved by 1234<br>Difficulty: Level 2 [15%]</span></td><td class="tooltip four_digit problem_unsolved "><a href="problem=19"><div>19</div></a><span class="tooltiptext_narrow">Problem 19<br>Solved by 1234</span></td><td class="tooltip four_digit problem_unsolved "><a href="problem=20"><div>20</div></a><span class="tooltiptext_narrow">Problem 20<br>Solved by 1234</span></td></tr>
+</table>
+</div>
+</div>
+<div id="message_unattended" class="message" style="display:none">The page has been left unattended for too long and that link/button is no longer active. Please refresh the page.</div>
+</body>
+</html>
