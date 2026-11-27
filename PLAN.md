@@ -121,6 +121,19 @@ These exist because a mistake here costs the owner their Project Euler account.
 - Tools, scripts and automation are not mentioned anywhere in the rules. The owner has emailed the
   team to ask about sync and submit; no reply yet.
 
+### Task 10 findings so far (2026-11-27, with the owner)
+
+- Sign-in through the launched browser window worked; the session was captured and checked with
+  `GET /progress` (200).
+- **A `POST` from Node is accepted.** The owner submitted their own answer to Problem 2; the
+  extension sent `Origin` and `Referer`, and `classifySubmitResult` recognised the reply as
+  `correct` from the real page.
+- **The real solved-problem page is not recognised.** `GET /problem=1` for a problem the owner had
+  already solved returned `unknown`, so nothing was sent, as designed. The hand-written fixture
+  differs from the real page. Since v0.0.5 an outline of such a page (no values) is logged to
+  find out how.
+- Sync not yet tried. Sign-out, `keep_alive` renewal and session length not yet observed.
+
 ### Unverified — confirm in task 10, with the owner
 
 - Whether a `POST` from Node (not a browser) is accepted, and whether it needs `Origin` and
