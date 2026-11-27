@@ -19,3 +19,4 @@ GLOSSARY.md
 **/*.ts
 **/.vscode-test.*
 *.vsix
+media/brand/**

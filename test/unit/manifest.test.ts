@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -16,5 +16,11 @@ describe('manifest', () => {
 		const palette = Object.fromEntries(pkg.contributes.menus.commandPalette.map((m: { command: string; when: string }) => [m.command, m.when]));
 		expect(palette['eulerCompanion.syncProgress']).toBe('eulerCompanion.feature.sync');
 		expect(palette['eulerCompanion.submitAnswer']).toBe('eulerCompanion.feature.submit');
+	});
+
+	it('has a Marketplace icon file and a matching banner', () => {
+		expect(pkg.icon).toBe('media/icon.png');
+		expect(existsSync(join(__dirname, '..', '..', pkg.icon))).toBe(true);
+		expect(pkg.galleryBanner).toEqual({ color: '#1d2a3d', theme: 'dark' });
 	});
 });

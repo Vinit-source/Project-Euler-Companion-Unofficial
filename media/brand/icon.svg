@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <!-- Euler Companion Marketplace icon, concept C: a lowercase e drawn in "solved" squares on a
+       5 x 5 grid. Original artwork; no Project Euler logo, letters or colours. -->
+  <rect width="128" height="128" rx="26" fill="#1d2a3d"/>
+  <g fill="#ffffff" fill-opacity=".12">
+    <rect x="16" y="16" width="16" height="16" rx="3"/><rect x="96" y="16" width="16" height="16" rx="3"/>
+    <rect x="36" y="36" width="16" height="16" rx="3"/><rect x="56" y="36" width="16" height="16" rx="3"/><rect x="76" y="36" width="16" height="16" rx="3"/>
+    <rect x="36" y="76" width="16" height="16" rx="3"/><rect x="56" y="76" width="16" height="16" rx="3"/><rect x="76" y="76" width="16" height="16" rx="3"/><rect x="96" y="76" width="16" height="16" rx="3"/>
+    <rect x="16" y="96" width="16" height="16" rx="3"/>
+  </g>
+  <g fill="#e7a93c">
+    <rect x="36" y="16" width="16" height="16" rx="3"/><rect x="56" y="16" width="16" height="16" rx="3"/><rect x="76" y="16" width="16" height="16" rx="3"/>
+    <rect x="16" y="36" width="16" height="16" rx="3"/><rect x="96" y="36" width="16" height="16" rx="3"/>
+    <rect x="16" y="56" width="16" height="16" rx="3"/><rect x="36" y="56" width="16" height="16" rx="3"/><rect x="56" y="56" width="16" height="16" rx="3"/><rect x="76" y="56" width="16" height="16" rx="3"/><rect x="96" y="56" width="16" height="16" rx="3"/>
+    <rect x="16" y="76" width="16" height="16" rx="3"/>
+    <rect x="36" y="96" width="16" height="16" rx="3"/><rect x="56" y="96" width="16" height="16" rx="3"/><rect x="76" y="96" width="16" height="16" rx="3"/><rect x="96" y="96" width="16" height="16" rx="3"/>
+  </g>
+</svg>

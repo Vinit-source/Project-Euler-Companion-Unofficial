@@ -2,9 +2,14 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "TODO-publisher",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1d2a3d",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.96.0"
   },

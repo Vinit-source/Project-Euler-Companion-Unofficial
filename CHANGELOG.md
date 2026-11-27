@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (unreleased)
+
+- The extension has its own icon: a lowercase *e* drawn in "solved" squares. It shows in the
+  Extensions view and on the Marketplace, with a matching dark Marketplace header. The sidebar icon
+  is unchanged. The artwork is original and uses nothing from Project Euler's logo.
+
 ## 0.2.1 (unreleased)
 
 - A word the site explains on hover, such as "evenly divisible" in Problem 5, is now followed by
