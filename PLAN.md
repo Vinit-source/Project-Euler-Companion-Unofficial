@@ -534,6 +534,13 @@ repeats the command once.
 → `SessionStore.clear()`. Clear even if the request fails; in that case tell the user to remove the
 persistent login from their Account page on the site.
 
+**Automatic Sync (added 2026-11-27, v0.1.0, owner's request).** When sync is on and a session is
+stored, Sync also runs by itself once per window the first time the sidebar is shown, and once
+right after a successful sign-in, but only if the stored `syncedAt` is older than
+`AUTO_SYNC_MIN_AGE_MS` (1 hour, shared by all windows). It never starts sign-in, shows nothing on
+success, and on `SignedOutError` clears the cookies without a prompt. At most one `/progress`
+request per hour from this path.
+
 **Sync.** Refuse if run again within `SYNC_MIN_INTERVAL_MS`. `getAuthed("/progress")` →
 `parseProgress` → replace the solved set in `ProgressStore` with the site's (section 5.8), set
 `syncedAt`, and show the notice for any dropped hand marks. On `PageChangedError` keep the old data

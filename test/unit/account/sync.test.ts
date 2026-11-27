@@ -294,3 +294,36 @@ describe('droppedNotice', () => {
 		expect(droppedNotice([])).toBeUndefined();
 	});
 });
+
+describe('SyncService.autoSyncDue (automatic Sync at most once an hour, across windows)', () => {
+	const HOUR = 60 * 60 * 1000;
+
+	it('is due when the solved list has never been synced', async () => {
+		const s = await setup();
+		expect(s.service.autoSyncDue()).toBe(true);
+	});
+
+	it('is not due within an hour of the last sync, even for a new window', async () => {
+		const s = await setup({ seed: { solved: [1], syncedAt: T0 - 10 * 60 * 1000 } });
+		expect(s.service.autoSyncDue()).toBe(false);
+		expect(s.client.calls).toHaveLength(0);
+	});
+
+	it('is due again once the last sync is an hour old', async () => {
+		const s = await setup({ seed: { solved: [1], syncedAt: T0 - HOUR } });
+		expect(s.service.autoSyncDue()).toBe(true);
+	});
+
+	it('is not due right after a sync made by this service', async () => {
+		const s = await setup();
+		await s.service.sync();
+		expect(s.service.autoSyncDue()).toBe(false);
+		s.clock.advance(HOUR);
+		expect(s.service.autoSyncDue()).toBe(true);
+	});
+
+	it('treats a syncedAt in the future (clock moved back) as due', async () => {
+		const s = await setup({ seed: { solved: [], syncedAt: T0 + HOUR } });
+		expect(s.service.autoSyncDue()).toBe(true);
+	});
+});

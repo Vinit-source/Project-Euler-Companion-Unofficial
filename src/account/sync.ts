@@ -1,7 +1,7 @@
 // Sync (PLAN.md 5.8, 6.4 "Sync"). No `vscode` import; the command layer shows notices.
 // Never touches the filesystem: status lives only in ProgressStore (PLAN.md 5.8 "Status never
 // touches files"). Never logs page contents or problem ids: member statistics may not be shared.
-import { SYNC_MIN_INTERVAL_MS } from '../constants';
+import { AUTO_SYNC_MIN_AGE_MS, SYNC_MIN_INTERVAL_MS } from '../constants';
 import type { Logger } from '../log';
 import { noopLogger } from '../log';
 import type { ProgressStore } from '../progress/store';
@@ -36,6 +36,17 @@ export class SyncService {
 	constructor(deps: SyncDeps) {
 		this.deps = deps;
 		this.log = deps.log ?? noopLogger;
+	}
+
+	/**
+	 * True when an automatic Sync is due: never synced, or the last sync (stored `syncedAt`, shared
+	 * by every window) is at least AUTO_SYNC_MIN_AGE_MS old. A `syncedAt` in the future (clock moved
+	 * back) counts as due. A manual Sync ignores this and keeps only the 60 s spacing.
+	 */
+	autoSyncDue(): boolean {
+		const last = this.deps.progress.syncedAt;
+		const now = this.deps.now();
+		return last === undefined || last > now || now - last >= AUTO_SYNC_MIN_AGE_MS;
 	}
 
 	/**

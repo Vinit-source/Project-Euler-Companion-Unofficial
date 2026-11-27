@@ -12,6 +12,8 @@ export const REQUEST_TIMEOUT_MS = 20_000;
 export const MAX_REDIRECTS = 3;
 export const PROBLEM_LIST_TTL_MS = 24 * 60 * 60 * 1000;
 export const SYNC_MIN_INTERVAL_MS = 60_000;
+/** An automatic Sync (sidebar first opened, or just signed in) is skipped if any sync was this recent. */
+export const AUTO_SYNC_MIN_AGE_MS = 60 * 60 * 1000;
 export const WRONG_ANSWER_COOLDOWN_MS = 60_000;
 export const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 export const MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024;

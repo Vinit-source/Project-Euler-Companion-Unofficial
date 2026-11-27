@@ -168,9 +168,13 @@ export function activate(context: vscode.ExtensionContext): void {
 		view.onDidChangeVisibility((e) => {
 			if (e.visible) {
 				void loadList(s);
+				autoSyncOnce(s);
 			}
 		}),
 	);
+	if (view.visible) {
+		autoSyncOnce(s);
+	}
 
 	const register = (id: (typeof COMMAND_IDS)[number], handler: (...args: unknown[]) => Promise<unknown>) => {
 		context.subscriptions.push(
@@ -625,6 +629,7 @@ async function signIn(s: Services): Promise<boolean> {
 			await s.session.withLock(() => s.session.write(result.cookies));
 			setSignedInContext(true);
 			void vscode.window.showInformationMessage('Euler Companion: signed in to Project Euler.');
+			void autoSync(s);
 			return true;
 		case 'timeout':
 			void vscode.window.showWarningMessage('Euler Companion: sign-in timed out. Run "Euler: Sign In" to try again.');
@@ -713,6 +718,50 @@ async function withSignInRetry(s: Services, run: () => Promise<void>): Promise<v
 			return;
 		}
 		throw err;
+	}
+}
+
+/** Whether this window has already tried its automatic sidebar Sync. */
+let autoSyncTried = false;
+
+/** The first time the sidebar is shown in this window, sync automatically (see autoSync). */
+function autoSyncOnce(s: Services): void {
+	if (autoSyncTried || !s.features.sync) {
+		return;
+	}
+	autoSyncTried = true;
+	void autoSync(s);
+}
+
+/**
+ * A quiet Sync that the member did not click: only when Sync is switched on, only when already
+ * signed in (it never opens the sign-in browser), and only when no window has synced within
+ * AUTO_SYNC_MIN_AGE_MS. Says nothing on success; reports dropped Hand Marks and an unrecognised
+ * page as a manual Sync would. A signed-out reply clears the stored cookies without a prompt.
+ */
+async function autoSync(s: Services): Promise<void> {
+	if (!s.features.sync || !s.sync.autoSyncDue() || !(await s.session.hasSession())) {
+		return;
+	}
+	try {
+		const r = await s.sync.sync();
+		if (r.kind === 'synced') {
+			s.log(`auto sync: ${r.solvedCount} of ${r.total} solved`);
+			const notice = droppedNotice(r.dropped);
+			if (notice) {
+				void vscode.window.showWarningMessage(notice);
+			}
+		} else if (r.kind === 'pageChanged') {
+			void vscode.window.showWarningMessage(
+				'Euler Companion: the Project Euler progress page was not recognised, so your solved list was left as it was. The site may have changed.',
+			);
+		}
+	} catch (err) {
+		if (err instanceof SignedOutError) {
+			await clearSession(s);
+			return;
+		}
+		s.log(`auto sync failed: ${err instanceof Error ? err.name : 'Error'}`);
 	}
 }
 

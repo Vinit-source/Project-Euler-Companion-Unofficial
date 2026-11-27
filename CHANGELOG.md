@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0 (unreleased)
+
+- When Sync is switched on and you are signed in, the solved list syncs by itself the first time
+  the Euler sidebar is opened in a window, and right after you sign in. It is skipped if any window
+  synced in the last hour, it never opens the sign-in browser, and it is silent unless something
+  needs your attention. The Sync button still syncs on demand.
+
 ## 0.0.6 (unreleased)
 
 - When Sync is switched on, the Problems view's title bar has a **Sync Solved Status** button.
