@@ -42,6 +42,15 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
 - **Item 11:** the sign-in browser starts with flags that turn off its background traffic.
 - At most 20 images are downloaded per problem.
 
+## Changes made in v0.2.0
+
+- Sync reads `minimal=solved` and the sign-in check reads `minimal=connected` instead of the
+  585 KB `/progress` page, as the Project Euler team suggested (docs/adr/0003). Both requests use
+  the same client, so items 3, 4 and 11 are unchanged: cookies go only to `projecteuler.net`, with
+  redirects followed by hand. `parseMinimalSolved` fails closed. A "signed out" reading is
+  confirmed with `/about` before the session is cleared. Tests: `site/minimal.test.ts`,
+  `account/sync.test.ts`. The member's name is never logged.
+
 ## Known limits, not fixed
 
 - KaTeX output is added after the allowlist pass, as the plan specifies ("Sanitise first, then

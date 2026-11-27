@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "engines": {

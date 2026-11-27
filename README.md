@@ -34,9 +34,9 @@ solved, without leaving VS Code.
 ### Account features are switched off
 
 Signing in, syncing your solved list from the site and submitting answers are built but
-**switched off in this version**. Project Euler has no API, and its rules don't mention tools that
-act on a member's account, so these stay off until the Project Euler team says they are
-acceptable. They are not a setting you can turn on.
+**switched off in this version**. Project Euler's rules don't mention tools that act on a member's
+account, so these stay off until the Project Euler team says they are acceptable. They are not a
+setting you can turn on.
 
 ## Getting started
 
@@ -77,7 +77,17 @@ Within a VS Code window, requests are spaced at least 1.5 seconds apart and neve
 They carry a User-Agent that names this extension.
 
 No cookies are ever sent with these public requests. When account features are switched off, the
-extension makes no signed-in requests at all.
+extension makes no signed-in requests at all. When they are enabled, it also makes these signed-in
+requests:
+
+| When | What |
+|---|---|
+| Right after you sign in, to check it worked | `/minimal=connected`, which replies with your username |
+| You click Sync; or, at most once an hour, when you first open the sidebar in a window or have just signed in | `/minimal=solved`, the list of problems you have solved. Only if that list is empty: `/minimal=connected`, to tell "nothing solved" from "signed out". Only if that is empty too: `/about`, to confirm you are signed out before the stored session is deleted |
+| You submit an answer | `/problem=N`, then one post of its answer form |
+| You sign out | `/about`, then one post of its sign-out form |
+
+Your username and solved list are never written to the output panel or the logs.
 
 ### What is stored, and where
 

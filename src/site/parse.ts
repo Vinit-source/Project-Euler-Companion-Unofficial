@@ -122,6 +122,48 @@ export function parseSignOutToken(html: string): string | undefined {
 }
 
 // ---------------------------------------------------------------------------------------------
+// minimal=solved and minimal=connected (signed-in plain-text pages; formats observed 2026-11-27)
+
+/** One `minimal=solved` line: the problem id and when it was solved, e.g. `7##2024-02-03 04:05:06`. */
+const SOLVED_LINE = /^([1-9][0-9]{0,5})##[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/;
+const MAX_CONNECTED_LENGTH = 64;
+
+/**
+ * The solved problem ids from `minimal=solved`, sorted. One line per solved problem, CRLF or LF,
+ * an optional trailing line break. An empty body gives `[]`; it is also what a signed-out request
+ * gets, so the caller must confirm the session (`isConnectedReply`) before trusting it. Anything
+ * else (HTML, a line in another shape, a repeated id) throws PageChangedError: never a partial list.
+ */
+export function parseMinimalSolved(body: string): number[] {
+	const lines = body.split(/\r?\n/);
+	if (lines[lines.length - 1] === '') {
+		lines.pop();
+	}
+	const ids = new Set<number>();
+	for (const line of lines) {
+		const m = SOLVED_LINE.exec(line);
+		if (!m) {
+			throw new PageChangedError('minimal=solved reply was not recognised');
+		}
+		const id = Number(m[1]);
+		if (ids.has(id)) {
+			throw new PageChangedError('minimal=solved reply repeats a problem');
+		}
+		ids.add(id);
+	}
+	return [...ids].sort((a, b) => a - b);
+}
+
+/**
+ * True when a `minimal=connected` reply names a signed-in member: one short line with no markup.
+ * A signed-out request gets an empty body. The name itself is never returned or logged.
+ */
+export function isConnectedReply(body: string): boolean {
+	const name = body.replace(/\r?\n$/, '');
+	return name.length > 0 && name.length <= MAX_CONNECTED_LENGTH && name.trim() === name && !/[\r\n<>]/.test(name);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Problem page
 
 export type ProblemPage =

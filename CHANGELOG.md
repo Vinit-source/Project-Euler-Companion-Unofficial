@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Sync now reads Project Euler's small `minimal=solved` page, the list of solved problems,
+  instead of downloading the 585 KB progress page. The Project Euler team suggested it. The check
+  after signing in uses `minimal=connected`. The progress page is no longer requested.
+- Before Sync deletes a stored session as signed out, it confirms on the site's About page.
+- The development-only probe can run once at start-up when `EULER_COMPANION_DEV_PROBE=1` is set.
+
 ## 0.1.1 (unreleased)
 
 - Development builds only: **Euler: Probe minimal= Pages (development only)** fetches

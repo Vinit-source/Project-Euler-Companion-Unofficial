@@ -13,7 +13,7 @@ import { findBrowser } from './session/browserFinder';
 import { removeStaleProfiles, signInWithBrowser } from './session/loginWindow';
 import { SessionStore } from './session/store';
 import type { Cookies, SessionAccess } from './site/client';
-import { isSignedIn, parseSignOutToken } from './site/parse';
+import { isConnectedReply, isSignedIn, parseSignOutToken } from './site/parse';
 import { describeMinimalReply, PROBE_PATHS } from './site/probe';
 import { paths } from './site/urls';
 import { resolveFeatures, type Features } from './features';
@@ -259,6 +259,10 @@ export function activate(context: vscode.ExtensionContext): void {
 				}
 			}),
 		);
+		// EULER_COMPANION_DEV_PROBE=1 runs the probe once at activation, for a launch without clicks.
+		if (process.env.EULER_COMPANION_DEV_PROBE === '1') {
+			void vscode.commands.executeCommand('eulerCompanion.devProbeMinimal');
+		}
 	}
 }
 
@@ -268,6 +272,7 @@ export function activate(context: vscode.ExtensionContext): void {
  */
 async function probeMinimalPages(s: Services): Promise<void> {
 	if (!(await s.session.hasSession())) {
+		s.log('probe: no stored session; sign in first');
 		void vscode.window.showWarningMessage('Euler Companion: sign in first, then run the probe.');
 		return;
 	}
@@ -625,8 +630,9 @@ async function signIn(s: Services): Promise<boolean> {
 	const verify = async (candidate: Cookies): Promise<Cookies | undefined> => {
 		const mem = memorySession(candidate);
 		try {
-			const res = await s.client.getAuthed(paths.progress, mem);
-			return isSignedIn(res.body) ? mem.current : undefined;
+			// minimal=connected names the signed-in member (never logged); empty when signed out.
+			const res = await s.client.getAuthed(paths.minimalConnected, mem);
+			return isConnectedReply(res.body) ? mem.current : undefined;
 		} catch (err) {
 			if (!(err instanceof SignedOutError)) {
 				s.log(`sign-in check failed: ${err instanceof Error ? err.name : 'Error'}`);
@@ -789,14 +795,14 @@ async function autoSync(s: Services): Promise<void> {
 	try {
 		const r = await s.sync.sync();
 		if (r.kind === 'synced') {
-			s.log(`auto sync: ${r.solvedCount} of ${r.total} solved`);
+			s.log(`auto sync: ${r.solvedCount} solved`);
 			const notice = droppedNotice(r.dropped);
 			if (notice) {
 				void vscode.window.showWarningMessage(notice);
 			}
 		} else if (r.kind === 'pageChanged') {
 			void vscode.window.showWarningMessage(
-				'Euler Companion: the Project Euler progress page was not recognised, so your solved list was left as it was. The site may have changed.',
+				"Euler Companion: Project Euler's reply about your solved problems was not recognised, so your solved list was left as it was. The site may have changed.",
 			);
 		}
 	} catch (err) {
@@ -821,11 +827,11 @@ async function syncCommand(s: Services): Promise<void> {
 			break;
 		case 'pageChanged':
 			void vscode.window.showWarningMessage(
-				'Euler Companion: the Project Euler progress page was not recognised, so your solved list was left as it was. The site may have changed.',
+				"Euler Companion: Project Euler's reply about your solved problems was not recognised, so your solved list was left as it was. The site may have changed.",
 			);
 			break;
 		case 'synced': {
-			void vscode.window.showInformationMessage(`Euler Companion: synced. ${r.solvedCount} of ${r.total} problems solved.`);
+			void vscode.window.showInformationMessage(`Euler Companion: synced. ${r.solvedCount} ${r.solvedCount === 1 ? 'problem' : 'problems'} solved.`);
 			const notice = droppedNotice(r.dropped);
 			if (notice) {
 				void vscode.window.showWarningMessage(notice);

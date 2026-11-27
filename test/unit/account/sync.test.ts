@@ -7,15 +7,16 @@ import type { LockedSession } from '../../../src/account/sync';
 import { PROGRESS_KEY, SYNC_MIN_INTERVAL_MS } from '../../../src/constants';
 import { ProgressStore } from '../../../src/progress/store';
 import type { Cookies, PeResponse } from '../../../src/site/client';
-import { NetworkError, PageChangedError, SignedOutError } from '../../../src/site/errors';
-import { parseProgress } from '../../../src/site/parse';
+import { NetworkError, SignedOutError } from '../../../src/site/errors';
 import { MemoryMemento } from '../../../src/util';
 
 const FIXTURES = join(__dirname, '..', '..', 'fixtures');
 const fixture = (name: string) => readFileSync(join(FIXTURES, name), 'utf8');
-const PROGRESS = fixture('progress.html');
-const MISMATCH = fixture('progress-count-mismatch.html');
+const SOLVED = fixture('minimal-solved.txt');
+const CONNECTED = fixture('minimal-connected.txt');
 const SIGNED_OUT = fixture('signed-out.html');
+const SIGNED_IN_PAGE = fixture('progress.html');
+const BAD_SOLVED = '1##2024-01-02 03:04:05\r\nseven##2024-02-03 04:05:06\r\n';
 
 const T0 = 1_700_000_000_000;
 
@@ -30,6 +31,8 @@ function fakeClock(start = T0): { now: () => number; advance: (ms: number) => vo
 }
 
 type Reply = string | Error;
+/** Replies per path; a list is used in order and its last entry repeats. */
+type Replies = Record<string, Reply | Reply[]>;
 
 class FakeSession implements LockedSession {
 	inLock = false;
@@ -55,25 +58,26 @@ class FakeClient {
 	calls: string[] = [];
 	calledInLock: boolean[] = [];
 	sessions: unknown[] = [];
-	private replies: Reply[];
+	private readonly replies: Map<string, Reply[]>;
 	constructor(
 		private readonly session: FakeSession,
-		...replies: Reply[]
+		replies: Replies,
 	) {
-		this.replies = replies;
+		this.replies = new Map(Object.entries(replies).map(([k, v]) => [k, Array.isArray(v) ? [...v] : [v]]));
 	}
 	getAuthed(path: string, session: unknown): Promise<PeResponse> {
 		this.calls.push(path);
 		this.calledInLock.push(this.session.inLock);
 		this.sessions.push(session);
-		const reply = this.replies.length > 1 ? this.replies.shift() : this.replies[0];
+		const list = this.replies.get(path);
+		const reply = list && (list.length > 1 ? list.shift() : list[0]);
 		if (reply === undefined) {
-			throw new Error('no reply configured');
+			throw new Error(`no reply configured for ${path}`);
 		}
 		if (reply instanceof Error) {
 			return Promise.reject(reply);
 		}
-		return Promise.resolve({ status: 200, url: 'https://projecteuler.net/progress', body: reply, contentType: 'text/html' });
+		return Promise.resolve({ status: 200, url: `https://projecteuler.net${path}`, body: reply, contentType: 'text/plain' });
 	}
 }
 
@@ -88,7 +92,7 @@ interface Setup {
 }
 
 async function setup(
-	opts: { replies?: Reply[]; seed?: { solved: number[]; syncedAt?: number } } = {},
+	opts: { replies?: Replies; seed?: { solved: number[]; syncedAt?: number } } = {},
 ): Promise<Setup> {
 	const state = new MemoryMemento();
 	if (opts.seed) {
@@ -96,28 +100,33 @@ async function setup(
 	}
 	const progress = new ProgressStore(state);
 	const session = new FakeSession();
-	const client = new FakeClient(session, ...(opts.replies ?? [PROGRESS]));
+	const client = new FakeClient(session, opts.replies ?? { '/minimal=solved': SOLVED });
 	const clock = fakeClock();
 	const logs: string[] = [];
 	const service = new SyncService({ client, session, progress, now: clock.now, log: (l) => logs.push(l) });
 	return { service, client, session, progress, state, clock, logs };
 }
 
+const SOLVED_PATH = '/minimal=solved';
+const CONNECTED_PATH = '/minimal=connected';
+const ABOUT_PATH = '/about';
+/** Signed out: both minimal pages reply 200 with an empty body; /about has no sign-out form. */
+const signedOut: Replies = { [SOLVED_PATH]: '', [CONNECTED_PATH]: '', [ABOUT_PATH]: SIGNED_OUT };
+
 describe('SyncService.sync', () => {
-	it('replaces the solved set with the fixture progress page (1, 7, 15 of 20)', async () => {
+	it('replaces the solved set with the minimal=solved list (1, 7, 15)', async () => {
 		const s = await setup();
 		const outcome = await s.service.sync();
-		expect(outcome).toEqual({ kind: 'synced', solvedCount: 3, total: 20, dropped: [] });
+		expect(outcome).toEqual({ kind: 'synced', solvedCount: 3, dropped: [] });
 		expect(s.progress.solvedIds()).toEqual([1, 7, 15]);
 		expect(s.progress.syncedAt).toBe(T0);
-		expect(s.client.calls).toEqual(['/progress']);
 	});
 
 	it('unmarks a Hand Mark the site does not list and names it in dropped and the notice', async () => {
 		const s = await setup({ seed: { solved: [1, 31] } });
 		await s.progress.markSolved(40);
 		const outcome = await s.service.sync();
-		expect(outcome).toEqual({ kind: 'synced', solvedCount: 3, total: 20, dropped: [31, 40] });
+		expect(outcome).toEqual({ kind: 'synced', solvedCount: 3, dropped: [31, 40] });
 		expect(s.progress.solvedIds()).toEqual([1, 7, 15]);
 		if (outcome.kind !== 'synced') {
 			throw new Error('expected synced');
@@ -127,13 +136,61 @@ describe('SyncService.sync', () => {
 		);
 	});
 
-	it('makes exactly one request, inside session.withLock, passing the session', async () => {
+	it('a non-empty list makes exactly one request, to minimal=solved, inside session.withLock', async () => {
 		const s = await setup();
 		await s.service.sync();
+		expect(s.client.calls).toEqual([SOLVED_PATH]);
 		expect(s.session.lockCalls).toBe(1);
-		expect(s.client.calls).toHaveLength(1);
 		expect(s.client.calledInLock).toEqual([true]);
 		expect(s.client.sessions[0]).toBe(s.session);
+	});
+
+	it('an empty list with a signed-in minimal=connected means nothing solved (two requests, one lock)', async () => {
+		const s = await setup({ replies: { [SOLVED_PATH]: '', [CONNECTED_PATH]: CONNECTED }, seed: { solved: [2] } });
+		expect(await s.service.sync()).toEqual({ kind: 'synced', solvedCount: 0, dropped: [2] });
+		expect(s.progress.solvedIds()).toEqual([]);
+		expect(s.client.calls).toEqual([SOLVED_PATH, CONNECTED_PATH]);
+		expect(s.session.lockCalls).toBe(1);
+		expect(s.client.calledInLock).toEqual([true, true]);
+	});
+
+	it('signed out on both minimal pages and on /about throws SignedOutError and leaves data intact', async () => {
+		const s = await setup({ replies: signedOut, seed: { solved: [2, 31], syncedAt: T0 - 120_000 } });
+		await expect(s.service.sync()).rejects.toBeInstanceOf(SignedOutError);
+		expect(s.client.calls).toEqual([SOLVED_PATH, CONNECTED_PATH, ABOUT_PATH]);
+		expect(s.session.lockCalls).toBe(1);
+		expect(s.progress.solvedIds()).toEqual([2, 31]);
+		expect(s.progress.syncedAt).toBe(T0 - 120_000);
+	});
+
+	it('empty minimal pages while /about shows a session: pageChanged, nothing cleared, data intact', async () => {
+		const s = await setup({
+			replies: { ...signedOut, [ABOUT_PATH]: SIGNED_IN_PAGE },
+			seed: { solved: [2, 31], syncedAt: T0 - 120_000 },
+		});
+		expect(await s.service.sync()).toEqual({ kind: 'pageChanged' });
+		expect(s.progress.solvedIds()).toEqual([2, 31]);
+		expect(s.progress.syncedAt).toBe(T0 - 120_000);
+	});
+
+	it('an unrecognised minimal=connected reply is pageChanged, without asking /about', async () => {
+		const s = await setup({ replies: { [SOLVED_PATH]: '', [CONNECTED_PATH]: '<html>' }, seed: { solved: [2] } });
+		expect(await s.service.sync()).toEqual({ kind: 'pageChanged' });
+		expect(s.client.calls).toEqual([SOLVED_PATH, CONNECTED_PATH]);
+		expect(s.progress.solvedIds()).toEqual([2]);
+	});
+
+	it('a line in another shape returns pageChanged and leaves previous data intact (no partial list)', async () => {
+		const s = await setup({ replies: { [SOLVED_PATH]: BAD_SOLVED }, seed: { solved: [2, 31], syncedAt: T0 - 120_000 } });
+		expect(await s.service.sync()).toEqual({ kind: 'pageChanged' });
+		expect(s.progress.solvedIds()).toEqual([2, 31]);
+		expect(s.progress.syncedAt).toBe(T0 - 120_000);
+	});
+
+	it('an HTML reply to minimal=solved returns pageChanged', async () => {
+		const s = await setup({ replies: { [SOLVED_PATH]: SIGNED_IN_PAGE }, seed: { solved: [2] } });
+		expect(await s.service.sync()).toEqual({ kind: 'pageChanged' });
+		expect(s.progress.solvedIds()).toEqual([2]);
 	});
 
 	it('refuses a second sync inside 60 s without a request, with the exact wait', async () => {
@@ -174,55 +231,38 @@ describe('SyncService.sync', () => {
 		expect(s.progress.syncedAt).toBe(T0);
 	});
 
-	it('PageChangedError (count mismatch) returns pageChanged and leaves previous data intact', async () => {
-		expect(() => parseProgress(MISMATCH)).toThrow(PageChangedError);
-		const s = await setup({ replies: [MISMATCH], seed: { solved: [2, 31], syncedAt: T0 - 120_000 } });
-		expect(await s.service.sync()).toEqual({ kind: 'pageChanged' });
-		expect(s.progress.solvedIds()).toEqual([2, 31]);
-		expect(s.progress.syncedAt).toBe(T0 - 120_000);
-	});
-
 	it('pageChanged still counts toward the 60 s interval', async () => {
-		const s = await setup({ replies: [MISMATCH] });
+		const s = await setup({ replies: { [SOLVED_PATH]: BAD_SOLVED } });
 		await s.service.sync();
 		s.clock.advance(1_000);
 		expect((await s.service.sync()).kind).toBe('tooSoon');
 		expect(s.client.calls).toHaveLength(1);
 	});
 
-	it('SignedOutError from the client propagates and leaves data intact', async () => {
-		const s = await setup({ replies: [new SignedOutError()], seed: { solved: [2, 31], syncedAt: T0 - 120_000 } });
-		await expect(s.service.sync()).rejects.toBeInstanceOf(SignedOutError);
-		expect(s.progress.solvedIds()).toEqual([2, 31]);
-		expect(s.progress.syncedAt).toBe(T0 - 120_000);
-	});
-
-	it('a signed-out 200 page throws SignedOutError (not pageChanged) and leaves data intact', async () => {
-		// parseProgress alone would call this page "changed"; the signed-in check must come first.
-		expect(() => parseProgress(SIGNED_OUT)).toThrow(PageChangedError);
-		const s = await setup({ replies: [SIGNED_OUT], seed: { solved: [2, 31], syncedAt: T0 - 120_000 } });
+	it('SignedOutError from the client (redirect to sign-in) propagates and leaves data intact', async () => {
+		const s = await setup({ replies: { [SOLVED_PATH]: new SignedOutError() }, seed: { solved: [2, 31], syncedAt: T0 - 120_000 } });
 		await expect(s.service.sync()).rejects.toBeInstanceOf(SignedOutError);
 		expect(s.progress.solvedIds()).toEqual([2, 31]);
 		expect(s.progress.syncedAt).toBe(T0 - 120_000);
 	});
 
 	it('SignedOutError from the client does not count: an immediate second sync makes the request', async () => {
-		const s = await setup({ replies: [new SignedOutError(), PROGRESS] });
+		const s = await setup({ replies: { [SOLVED_PATH]: [new SignedOutError(), SOLVED] } });
 		await expect(s.service.sync()).rejects.toBeInstanceOf(SignedOutError);
 		expect((await s.service.sync()).kind).toBe('synced');
-		expect(s.client.calls).toHaveLength(2);
+		expect(s.client.calls).toEqual([SOLVED_PATH, SOLVED_PATH]);
 		expect(s.progress.solvedIds()).toEqual([1, 7, 15]);
 	});
 
-	it('a signed-out 200 page does not count: an immediate second sync makes the request', async () => {
-		const s = await setup({ replies: [SIGNED_OUT, PROGRESS] });
+	it('empty signed-out replies do not count: an immediate second sync makes the requests', async () => {
+		const s = await setup({ replies: { ...signedOut, [SOLVED_PATH]: ['', SOLVED] } });
 		await expect(s.service.sync()).rejects.toBeInstanceOf(SignedOutError);
 		expect((await s.service.sync()).kind).toBe('synced');
-		expect(s.client.calls).toHaveLength(2);
+		expect(s.client.calls).toEqual([SOLVED_PATH, CONNECTED_PATH, ABOUT_PATH, SOLVED_PATH]);
 	});
 
 	it('SignedOutError restores the previous attempt time rather than clearing it', async () => {
-		const s = await setup({ replies: [MISMATCH, new SignedOutError()] });
+		const s = await setup({ replies: { [SOLVED_PATH]: [BAD_SOLVED, new SignedOutError()] } });
 		expect((await s.service.sync()).kind).toBe('pageChanged');
 		s.clock.advance(SYNC_MIN_INTERVAL_MS);
 		await expect(s.service.sync()).rejects.toBeInstanceOf(SignedOutError);
@@ -235,7 +275,7 @@ describe('SyncService.sync', () => {
 	});
 
 	it('NetworkError propagates, leaves data intact and still counts toward the interval', async () => {
-		const s = await setup({ replies: [new NetworkError(), PROGRESS], seed: { solved: [2], syncedAt: T0 - 120_000 } });
+		const s = await setup({ replies: { [SOLVED_PATH]: [new NetworkError(), SOLVED] }, seed: { solved: [2], syncedAt: T0 - 120_000 } });
 		await expect(s.service.sync()).rejects.toBeInstanceOf(NetworkError);
 		expect(s.progress.solvedIds()).toEqual([2]);
 		expect(s.progress.syncedAt).toBe(T0 - 120_000);
@@ -244,13 +284,16 @@ describe('SyncService.sync', () => {
 		expect(s.client.calls).toHaveLength(1);
 	});
 
-	it('logs only counts: no page contents and no problem ids', async () => {
+	it('logs only counts: no reply contents, no member name and no problem ids', async () => {
 		const s = await setup({ seed: { solved: [31] } });
 		await s.service.sync();
-		expect(s.logs.length).toBeGreaterThan(0);
-		expect(s.logs.some((l) => l.includes('3 solved of 20'))).toBe(true);
-		for (const line of s.logs) {
-			expect(line).not.toMatch(/<|problem=|grid_|31|\b7\b|\b15\b/);
+		expect(s.logs.some((l) => l.includes('3 solved'))).toBe(true);
+		const z = await setup({ replies: { [SOLVED_PATH]: '', [CONNECTED_PATH]: CONNECTED } });
+		await z.service.sync();
+		const b = await setup({ replies: { [SOLVED_PATH]: BAD_SOLVED } });
+		await b.service.sync();
+		for (const line of [...s.logs, ...z.logs, ...b.logs]) {
+			expect(line).not.toMatch(/SomeMember|##|2024|seven|31|\b7\b|\b15\b/);
 		}
 	});
 
@@ -270,14 +313,10 @@ describe('SyncService.sync', () => {
 					});
 			const before = snapshot();
 
-			// The site lists 7; a later sync where it does not (mismatch-free page without 7) drops it.
-			const withoutSeven = PROGRESS.replace(/<td class="([^"]*)problem_solved([^"]*)"><a href="problem=7">/, (_m, a: string, b: string) => `<td class="${a}problem_unsolved${b}"><a href="problem=7">`)
-				.replace('Solved 3 out of 20', 'Solved 2 out of 20');
-			expect(parseProgress(withoutSeven).solved).toEqual([1, 15]);
-
-			const s = await setup({ replies: [withoutSeven], seed: { solved: [7, 31] } });
+			const withoutSeven = SOLVED.split('\r\n').filter((l) => !l.startsWith('7##')).join('\r\n');
+			const s = await setup({ replies: { [SOLVED_PATH]: withoutSeven }, seed: { solved: [7, 31] } });
 			const outcome = await s.service.sync();
-			expect(outcome).toEqual({ kind: 'synced', solvedCount: 2, total: 20, dropped: [7, 31] });
+			expect(outcome).toEqual({ kind: 'synced', solvedCount: 2, dropped: [7, 31] });
 			expect(snapshot()).toEqual(before);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });

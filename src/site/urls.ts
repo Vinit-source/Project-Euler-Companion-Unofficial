@@ -54,6 +54,8 @@ export const paths = {
 	minimalProblem: (id: number) => `/minimal=${id}`,
 	problem: (id: number) => `/problem=${id}`,
 	progress: '/progress',
+	minimalSolved: '/minimal=solved',
+	minimalConnected: '/minimal=connected',
 	about: '/about',
 	signIn: '/sign_in',
 	signOut: '/sign_out',

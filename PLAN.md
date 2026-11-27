@@ -96,7 +96,25 @@ These exist because a mistake here costs the owner their Project Euler account.
   page. It cannot be used to detect an expired token.
 - Answers are accepted without thousands separators (`233168`).
 
-**Progress page** (`GET /progress`, signed in, about 585 KB)
+**Signed-in `minimal=` pages** (observed 2026-11-27 through the development probe, shapes only; docs/adr/0003)
+
+The Project Euler team replied to the owner's email (2026-11-27) that the progress page need not be
+read: `minimal=solved` and `minimal=profile` give the member's solve history, and
+`minimal=connected` names the signed-in member. Seen with a live session:
+
+- `GET /minimal=solved`: `text/plain`, one line per solved problem, `id##YYYY-MM-DD HH:MM:SS`,
+  CRLF, trailing line break. 48 bytes for two solved problems. **Sync reads this page.**
+- `GET /minimal=connected`: `text/plain`, the member's username, no line break.
+- `GET /minimal=profile`: served as `text/html` but plain text on one line:
+  `username##` + four empty fields + `##` + a 1,020-character 0/1 string (first character =
+  Problem 1) + `##` + three more fields (a 6-digit number, a 1-digit number, a date and time).
+  Not used.
+- Signed out (fetched without cookies): `minimal=solved` and `minimal=connected` reply `200` with
+  an **empty** body; `minimal=profile` replies `200` with the HTML About page.
+- **Unverified:** whether these pages renew an expired PHP session from `keep_alive` as HTML pages
+  do. Sync therefore confirms "signed out" with `GET /about` before clearing the session.
+
+**Progress page** (`GET /progress`, signed in, about 585 KB; no longer requested since v0.2.0)
 
 - A heading reads `Solved 1 out of 1020 problems (0.1%)`.
 - Tables `id="grid_0"` … `id="grid_10"`, class `grid problems_solved_table`, hold one cell per
@@ -118,8 +136,9 @@ These exist because a mistake here costs the owner their Project Euler account.
 - Problem text is CC BY-NC-SA 4.0: free to reuse non-commercially with attribution. Bonus problems
   and member statistics may not be shared.
 - Members who publish solutions to problems beyond the first 100 "will have their accounts locked".
-- Tools, scripts and automation are not mentioned anywhere in the rules. The owner has emailed the
-  team to ask about sync and submit; no reply yet.
+- Tools, scripts and automation are not mentioned anywhere in the rules. The owner emailed the
+  team to ask about sync and submit. Their first reply (2026-11-27) pointed Sync to the
+  `minimal=` pages above and asked which data was needed; it did not address Submit.
 
 ### Task 10 findings so far (2026-11-27, with the owner)
 
@@ -132,7 +151,11 @@ These exist because a mistake here costs the owner their Project Euler account.
   already solved returned `unknown`, so nothing was sent, as designed. The hand-written fixture
   differs from the real page. Since v0.0.5 an outline of such a page (no values) is logged to
   find out how.
-- Sync not yet tried. Sign-out, `keep_alive` renewal and session length not yet observed.
+- **Sync works.** After a second sign-in, the automatic Sync read `/progress` and found 2 solved
+  of 1,020, matching the site (v0.1.1).
+- The `minimal=` pages were probed (shapes above). From v0.2.0 Sync reads `minimal=solved` and the
+  sign-in check reads `minimal=connected`, so `/progress` is no longer requested.
+- Sign-out, `keep_alive` renewal and session length not yet observed.
 
 ### Unverified — confirm in task 10, with the owner
 
@@ -515,7 +538,8 @@ JSON terminated by `\0`.
 2. On `Target.targetCreated` / `Target.targetInfoChanged` for a `page` whose URL is on `ORIGIN` and
    whose path is not `/sign_in`, send `Storage.getCookies`.
 3. Keep cookies with domain `projecteuler.net` and a name in `COOKIE_NAMES`. Verify once with
-   `getAuthed("/progress")`. Verify at most once per navigation.
+   `getAuthed("/minimal=connected")` (a non-empty, single-line name means signed in; v0.2.0,
+   previously `/progress`). Verify at most once per navigation.
 4. On success: save, send `Browser.close`, show "Signed in".
 5. Always, in `finally`: kill the process if still alive and delete the profile directory with
    retries. Do this on success, on the 5-minute timeout, on cancel, and when the user closes the window.
@@ -538,11 +562,14 @@ persistent login from their Account page on the site.
 stored, Sync also runs by itself once per window the first time the sidebar is shown, and once
 right after a successful sign-in, but only if the stored `syncedAt` is older than
 `AUTO_SYNC_MIN_AGE_MS` (1 hour, shared by all windows). It never starts sign-in, shows nothing on
-success, and on `SignedOutError` clears the cookies without a prompt. At most one `/progress`
-request per hour from this path.
+success, and on `SignedOutError` clears the cookies without a prompt. At most one Sync per hour
+from this path.
 
-**Sync.** Refuse if run again within `SYNC_MIN_INTERVAL_MS`. `getAuthed("/progress")` →
-`parseProgress` → replace the solved set in `ProgressStore` with the site's (section 5.8), set
+**Sync.** Refuse if run again within `SYNC_MIN_INTERVAL_MS`. Since v0.2.0 (docs/adr/0003), inside
+one session lock: `getAuthed("/minimal=solved")`; only if empty, `getAuthed("/minimal=connected")`
+(a name means nothing solved); only if that is empty too, `getAuthed("/about")`, and
+`SignedOutError` only if it has no sign-out form (with one, report `pageChanged` and change
+nothing). `parseMinimalSolved` fails closed on any unexpected line. Then replace the solved set in `ProgressStore` with the site's (section 5.8), set
 `syncedAt`, and show the notice for any dropped hand marks. On `PageChangedError` keep the old data
 and say the site changed.
 

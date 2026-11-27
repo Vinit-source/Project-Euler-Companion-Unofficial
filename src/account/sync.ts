@@ -7,7 +7,7 @@ import { noopLogger } from '../log';
 import type { ProgressStore } from '../progress/store';
 import type { PeClient, SessionAccess } from '../site/client';
 import { PageChangedError, SignedOutError } from '../site/errors';
-import { isSignedIn, parseProgress } from '../site/parse';
+import { isConnectedReply, isSignedIn, parseMinimalSolved } from '../site/parse';
 import { paths } from '../site/urls';
 
 export interface LockedSession extends SessionAccess {
@@ -15,7 +15,7 @@ export interface LockedSession extends SessionAccess {
 }
 
 export type SyncOutcome =
-	| { kind: 'synced'; solvedCount: number; total: number; dropped: number[] }
+	| { kind: 'synced'; solvedCount: number; dropped: number[] }
 	| { kind: 'tooSoon'; waitMs: number }
 	| { kind: 'pageChanged' };
 
@@ -51,13 +51,19 @@ export class SyncService {
 
 	/**
 	 * Refuses (without a request) within SYNC_MIN_INTERVAL_MS of the previous attempt or of the
-	 * stored `syncedAt`. Otherwise one `getAuthed('/progress')` inside `session.withLock`, then
-	 * `parseProgress` and `progress.replaceWithSite`. SignedOutError propagates to the caller.
-	 * PageChangedError → `pageChanged`, previous data untouched.
+	 * stored `syncedAt`. Otherwise, inside one `session.withLock` (docs/adr/0003):
 	 *
-	 * An attempt that ends in SignedOutError does not count toward the interval, so the command
-	 * layer can sign in and repeat the sync once (PLAN.md 6.4 "When signed out"). Every other
-	 * outcome (success, pageChanged, network failure) counts.
+	 * 1. `GET /minimal=solved`. A non-empty reply is the solved list.
+	 * 2. Only if it is empty (no problems solved, or signed out): `GET /minimal=connected`. A name
+	 *    means signed in with nothing solved.
+	 * 3. Only if that is empty too: `GET /about`, an HTML page. Without its sign-out form →
+	 *    SignedOutError. With it, the session is good but the minimal pages did not see it (a
+	 *    `keep_alive` renewal they may not perform), so nothing is changed: `pageChanged`.
+	 *
+	 * Any reply in an unexpected shape → `pageChanged`, previous data untouched; never a partial
+	 * list. An attempt that ends in SignedOutError does not count toward the interval, so the
+	 * command layer can sign in and repeat the sync once (PLAN.md 6.4 "When signed out"). Every
+	 * other outcome (success, pageChanged, network failure) counts.
 	 */
 	async sync(): Promise<SyncOutcome> {
 		const { client, session, progress, now } = this.deps;
@@ -72,13 +78,26 @@ export class SyncService {
 		const previousAttemptAt = this.lastAttemptAt;
 		this.lastAttemptAt = t;
 
-		let body: string;
+		let reply: { kind: 'solved'; body: string } | { kind: 'unclear'; why: string };
 		try {
-			const res = await session.withLock(() => client.getAuthed(paths.progress, session));
-			body = res.body;
-			if (!isSignedIn(body)) {
-				throw new SignedOutError();
-			}
+			reply = await session.withLock(async () => {
+				const solved = await client.getAuthed(paths.minimalSolved, session);
+				if (solved.body.length > 0) {
+					return { kind: 'solved', body: solved.body } as const;
+				}
+				const connected = await client.getAuthed(paths.minimalConnected, session);
+				if (isConnectedReply(connected.body)) {
+					return { kind: 'solved', body: '' } as const;
+				}
+				if (connected.body.length > 0) {
+					return { kind: 'unclear', why: 'minimal=connected reply was not recognised' } as const;
+				}
+				const about = await client.getAuthed(paths.about, session);
+				if (!isSignedIn(about.body)) {
+					throw new SignedOutError();
+				}
+				return { kind: 'unclear', why: 'minimal pages answered as signed out, but /about shows a session' } as const;
+			});
 		} catch (err) {
 			if (err instanceof SignedOutError) {
 				this.lastAttemptAt = previousAttemptAt;
@@ -87,20 +106,23 @@ export class SyncService {
 			throw err;
 		}
 
-		let parsed: { solved: number[]; total: number };
+		let solved: number[];
 		try {
-			parsed = parseProgress(body);
+			if (reply.kind === 'unclear') {
+				throw new PageChangedError(reply.why);
+			}
+			solved = parseMinimalSolved(reply.body);
 		} catch (err) {
 			if (err instanceof PageChangedError) {
-				this.log('sync: progress page not recognised; solved status left unchanged');
+				this.log(`sync: ${err.message}; solved status left unchanged`);
 				return { kind: 'pageChanged' };
 			}
 			throw err;
 		}
 
-		const { dropped } = await progress.replaceWithSite(parsed.solved, now());
-		this.log(`sync: ${parsed.solved.length} solved of ${parsed.total}, ${dropped.length} hand marks unmarked`);
-		return { kind: 'synced', solvedCount: parsed.solved.length, total: parsed.total, dropped };
+		const { dropped } = await progress.replaceWithSite(solved, now());
+		this.log(`sync: ${solved.length} solved, ${dropped.length} hand marks unmarked`);
+		return { kind: 'synced', solvedCount: solved.length, dropped };
 	}
 
 	/** Milliseconds until a sync is allowed; 0 when allowed now. A timestamp in the future is ignored. */

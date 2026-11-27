@@ -35,6 +35,8 @@ real site.
 | --- | --- |
 | `problem-open.html` | `/problem=5` unsolved, with the answer form (`guess_5`). The sign-out form and the answer form have different tokens. |
 | `problem-solved.html` | `/problem=1` solved: `Answer: PLACEHOLDER` and `Completed on …`, no form. |
+| `minimal-solved.txt` | Signed-in `/minimal=solved`: problems 1, 7 and 15 with made-up solve times, one `id##YYYY-MM-DD HH:MM:SS` line each, CRLF, trailing line break. The shape matches the real reply seen on 2026-11-27 through the development probe; no real values. |
+| `minimal-connected.txt` | Signed-in `/minimal=connected`: the made-up name `SomeMember`, no line break, as the real reply's shape. Signed out, both pages reply 200 with an empty body. |
 | `submit-correct.html` | Reply to a correct answer to problem 1: phrase and `answer_correct.png`. |
 | `submit-wrong.html` | Reply to a wrong answer: phrase and `answer_wrong.png`. |
 | `submit-disagree.html` | The "correct" phrase with the `answer_wrong.png` image. |
