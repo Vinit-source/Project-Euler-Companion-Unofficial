@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -94,7 +94,7 @@
         "command": "eulerCompanion.syncProgress",
         "title": "Sync Solved Status",
         "category": "Euler",
-        "icon": "$(check-all)"
+        "icon": "$(sync)"
       },
       {
         "command": "eulerCompanion.submitAnswer",

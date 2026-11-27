@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 (unreleased)
+
+- The **Sync Solved Status** button is back to its circular-arrows icon, at the owner's request.
+
 ## 0.2.3 (unreleased)
 
 - The **Sync Solved Status** button in the Problems view now shows a double tick instead of

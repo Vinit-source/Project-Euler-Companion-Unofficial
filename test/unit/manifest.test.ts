@@ -23,10 +23,4 @@ describe('manifest', () => {
 		expect(existsSync(join(__dirname, '..', '..', pkg.icon))).toBe(true);
 		expect(pkg.galleryBanner).toEqual({ color: '#1d2a3d', theme: 'dark' });
 	});
-
-	it('gives Sync an icon that cannot be mistaken for Refresh', () => {
-		const icon = (id: string) => pkg.contributes.commands.find((c: { command: string }) => c.command === id).icon;
-		expect(icon('eulerCompanion.refreshProblems')).toBe('$(refresh)');
-		expect(icon('eulerCompanion.syncProgress')).toBe('$(check-all)');
-	});
 });
