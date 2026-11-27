@@ -279,7 +279,8 @@ statement in a tab and a code template beside it, and see progress on the list.
 - Right-click menu: Create Solution File, Run Solution, Mark as Solved / Mark as Unsolved (whichever
   applies, via `contextValue`), Submit Answer (when on).
 - View title buttons: Open Problem… (`search`), Refresh Problem List (`refresh`), Sign In (when
-  account features are on and signed out).
+  account features are on and signed out). **Added 2026-11-27 (v0.0.6):** Sync Solved Status (`sync`), when sync is
+  on, because the owner could not find Sync in the Command Palette alone.
 - The problem tab's title bar has a **Create Solution File** button too (`menus."editor/title"`,
   `when: activeWebviewPanelId == 'eulerCompanion.problem'`). Do not use `command:` links inside the
   webview; it stays inert.

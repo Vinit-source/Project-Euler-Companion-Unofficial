@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "engines": {
@@ -153,6 +153,11 @@
           "command": "eulerCompanion.signIn",
           "when": "view == eulerCompanion.problems && eulerCompanion.feature.account && !eulerCompanion.signedIn",
           "group": "navigation@3"
+        },
+        {
+          "command": "eulerCompanion.syncProgress",
+          "when": "view == eulerCompanion.problems && eulerCompanion.feature.sync",
+          "group": "navigation@4"
         }
       ],
       "view/item/context": [

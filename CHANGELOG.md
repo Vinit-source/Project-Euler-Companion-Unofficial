@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.6 (unreleased)
+
+- When Sync is switched on, the Problems view's title bar has a **Sync Solved Status** button.
+
 ## 0.0.5 (unreleased)
 
 - When a problem page is not recognised, Submit still sends nothing, and now writes an outline of
