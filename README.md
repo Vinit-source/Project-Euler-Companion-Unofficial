@@ -72,8 +72,8 @@ It requests:
 | You create a Solution File for a problem with data files | the linked `/resources/documents/...` files |
 
 Problem text, images and the list are saved locally, so problems you have opened work offline.
-Requests are spaced at least 1.5 seconds apart, never run in parallel, and carry a User-Agent that
-names this extension.
+Within a VS Code window, requests are spaced at least 1.5 seconds apart and never run in parallel.
+They carry a User-Agent that names this extension.
 
 No cookies are ever sent with these public requests. When account features are switched off, the
 extension makes no signed-in requests at all.
@@ -87,7 +87,8 @@ extension makes no signed-in requests at all.
 | Your solved list (`eulerCompanion.progress`) | VS Code extension storage (`globalState`). It is not synced by Settings Sync. |
 | The cached problem list, problem text and images | The extension's private storage folder (`globalStorage`) |
 | Session cookies, only when account features are enabled: `__Host-PHPSESSID` and, if you ticked Remember Me, `keep_alive` | VS Code `SecretStorage`, which uses your operating system's keychain. Your password is never seen or stored. |
-| The time a 60-second wait after a wrong answer ends, only when account features are enabled | VS Code extension storage (`globalState`) |
+| The time a 60-second wait after a wrong answer ends, only when account features are enabled | VS Code extension storage (`globalState`), plus a `cooldown` file in the private storage folder so other windows see it at once |
+| `session.lock`, which exists only while a signed-in request is running, so two windows never use the session at once | The extension's private storage folder |
 
 The answer you submit is never written to disk by the extension. Note that the output of **Run
 Solution** goes to VS Code's **Euler Companion** output panel, and VS Code itself keeps output

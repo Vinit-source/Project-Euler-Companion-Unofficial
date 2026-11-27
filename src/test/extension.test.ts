@@ -28,3 +28,92 @@ suite('Euler Companion smoke test', () => {
 		}
 	});
 });
+
+// The extension host may wrap globalThis.fetch (proxy support). PeClient relies on three
+// behaviours of the fetch it is given; check them on the real host with loopback servers only.
+import * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+interface Seen {
+	method: string;
+	url: string;
+	cookie: string | undefined;
+	body: string;
+}
+
+function server(handler: (req: http.IncomingMessage, res: http.ServerResponse, seen: Seen[]) => void) {
+	const seen: Seen[] = [];
+	const s = http.createServer((req, res) => {
+		let body = '';
+		req.on('data', (c) => (body += c));
+		req.on('end', () => {
+			seen.push({ method: req.method ?? '', url: req.url ?? '', cookie: req.headers.cookie, body });
+			handler(req, res, seen);
+		});
+	});
+	return new Promise<{ url: string; seen: Seen[]; close: () => void }>((resolve) => {
+		s.listen(0, '127.0.0.1', () => {
+			const port = (s.address() as AddressInfo).port;
+			resolve({ url: `http://127.0.0.1:${port}`, seen, close: () => s.close() });
+		});
+	});
+}
+
+suite('Extension-host fetch behaves as PeClient needs', () => {
+	test('redirect: "manual" returns the raw 302 and never contacts the target', async () => {
+		const target = await server((_q, res) => res.end('should not be reached'));
+		const origin = await server((_q, res) => {
+			res.writeHead(302, { Location: `${target.url}/elsewhere` });
+			res.end();
+		});
+		try {
+			const res = await globalThis.fetch(`${origin.url}/start`, {
+				redirect: 'manual',
+				headers: { Cookie: '__Host-PHPSESSID=PLACEHOLDER' },
+			});
+			assert.strictEqual(res.status, 302);
+			assert.strictEqual(res.headers.get('location'), `${target.url}/elsewhere`);
+			assert.strictEqual(origin.seen[0].cookie, '__Host-PHPSESSID=PLACEHOLDER');
+			assert.strictEqual(target.seen.length, 0, 'redirect target was contacted');
+		} finally {
+			origin.close();
+			target.close();
+		}
+	});
+
+	test('a 307 after a POST is returned, not re-posted', async () => {
+		const origin = await server((req, res) => {
+			if (req.url === '/form') {
+				res.writeHead(307, { Location: '/again' });
+			}
+			res.end();
+		});
+		try {
+			const res = await globalThis.fetch(`${origin.url}/form`, {
+				method: 'POST',
+				redirect: 'manual',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: new URLSearchParams({ guess_1: 'PLACEHOLDER' }),
+			});
+			assert.strictEqual(res.status, 307);
+			assert.strictEqual(origin.seen.length, 1, 'the POST was sent more than once');
+			assert.strictEqual(origin.seen[0].method, 'POST');
+		} finally {
+			origin.close();
+		}
+	});
+
+	test('getSetCookie() returns each Set-Cookie header separately', async () => {
+		const origin = await server((_q, res) => {
+			res.setHeader('Set-Cookie', ['keep_alive=PLACEHOLDER_A; Path=/; Secure', '__Host-PHPSESSID=PLACEHOLDER_B; Path=/; Secure']);
+			res.end('ok');
+		});
+		try {
+			const res = await globalThis.fetch(`${origin.url}/`, { redirect: 'manual' });
+			assert.strictEqual(typeof res.headers.getSetCookie, 'function');
+			assert.deepStrictEqual(res.headers.getSetCookie().length, 2);
+		} finally {
+			origin.close();
+		}
+	});
+});
