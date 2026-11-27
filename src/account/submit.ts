@@ -5,7 +5,7 @@ import { noopLogger } from '../log';
 import type { ProgressStore } from '../progress/store';
 import type { PeClient } from '../site/client';
 import { SignedOutError } from '../site/errors';
-import { classifySubmitResult, parseProblemPage } from '../site/parse';
+import { classifySubmitResult, describeProblemPage, parseProblemPage } from '../site/parse';
 import { paths } from '../site/urls';
 import type { Cooldown } from './cooldown';
 import type { LockedSession } from './sync';
@@ -120,7 +120,8 @@ export class SubmitService {
 				return cooling;
 			}
 
-			const page = parseProblemPage((await client.getAuthed(paths.problem(id), session)).body, id);
+			const body = (await client.getAuthed(paths.problem(id), session)).body;
+			const page = parseProblemPage(body, id);
 			if (page.kind === 'solved') {
 				await progress.markSolved(id);
 				this.log(`submit: problem ${id} → already solved`);
@@ -131,7 +132,10 @@ export class SubmitService {
 				throw new SignedOutError();
 			}
 			if (page.kind === 'unknown') {
-				this.log(`submit: problem ${id} → page not recognised`);
+				this.log(`submit: problem ${id} → page not recognised; its outline (no values):`);
+				for (const line of describeProblemPage(body, id)) {
+					this.log(`submit: page outline: ${line}`);
+				}
 				return { kind: 'pageUnknown' };
 			}
 

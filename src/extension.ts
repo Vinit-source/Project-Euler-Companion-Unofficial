@@ -761,7 +761,7 @@ async function submitCommand(s: Services, id: number, preset?: string): Promise<
 			break;
 		case 'pageUnknown':
 			void vscode.window.showWarningMessage(
-				`Euler Companion: the page for Problem ${id} was not recognised, so nothing was sent.`,
+				`Euler Companion: the page for Problem ${id} was not recognised, so nothing was sent. An outline of the page (no answers or tokens) is in the "Euler Companion" output panel.`,
 			);
 			break;
 		case 'correct':

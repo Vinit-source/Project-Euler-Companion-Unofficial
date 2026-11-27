@@ -283,3 +283,42 @@ function solvedCellId(td: HTMLElement): number | undefined {
 	}
 	return undefined;
 }
+
+/** Only these characters survive in a name or path shown by describeProblemPage. */
+function safeToken(s: string): string {
+	return s.replace(/[^A-Za-z0-9_\-=/.]/g, '?').slice(0, 40);
+}
+
+/**
+ * A safe outline of a problem page that was not recognised, for the log: whether the signed-in
+ * and solved markers are present, and each form's method, action path and field names and types.
+ * It never includes any attribute value other than those, or any page text: no csrf_token value,
+ * no answer, no username.
+ */
+export function describeProblemPage(html: string, id: number): string[] {
+	const doc = root(html);
+	const text = flatText(doc);
+	const lines = [
+		`problem ${id}: signed-in form ${signOutToken(doc) !== undefined ? 'yes' : 'no'}, ` +
+			`"Completed on" ${text.includes('Completed on') ? 'yes' : 'no'}, ` +
+			`"Answer:" ${text.includes('Answer:') ? 'yes' : 'no'}`,
+	];
+	const forms = doc.querySelectorAll('form');
+	lines.push(`${forms.length} form(s)`);
+	forms.forEach((form, i) => {
+		const action = safeToken(attr(form, 'action').split(/[?#]/)[0]);
+		const fields = form
+			.querySelectorAll('input, select, textarea, button')
+			.map((el) => {
+				const tag = (el.rawTagName ?? '').toLowerCase();
+				const type = safeToken(attr(el, 'type').toLowerCase());
+				const name = safeToken(attr(el, 'name'));
+				return `${tag}${type ? `[${type}]` : ''}${name ? ` ${name}` : ''}`;
+			});
+		lines.push(
+			`form ${i + 1}: method=${safeToken(attr(form, 'method').toLowerCase()) || '-'} action=${action || '-'} ` +
+				`class=${safeToken(attr(form, 'class')) || '-'} fields: ${fields.join(', ') || 'none'}`,
+		);
+	});
+	return lines;
+}

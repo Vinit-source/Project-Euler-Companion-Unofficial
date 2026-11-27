@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
 	classifySubmitResult,
+	describeProblemPage,
 	isSignedIn,
 	parseMinimalProblem,
 	parseProblemList,
@@ -304,5 +305,29 @@ describe('parseProblemPage fails closed on unexpected form fields (review fix)',
 		['a named submit button', '<input type="submit" name="go" value="Go">'],
 	])('returns unknown when the form also has %s', (_label, extra) => {
 		expect(parseProblemPage(insertIntoForm(extra), 5)).toEqual({ kind: 'unknown' });
+	});
+});
+
+describe('describeProblemPage (outline for an unrecognised page)', () => {
+	it('lists forms, field names and markers but never a token or an answer', () => {
+		for (const name of ['problem-open.html', 'problem-solved.html', 'submit-correct.html', 'signed-out.html']) {
+			const html = fixture(name);
+			const outline = describeProblemPage(html, 5).join('\n');
+			expect(outline).not.toMatch(/FAKE_|TOKEN_\d|PLACEHOLDER/);
+		}
+		const open = describeProblemPage(fixture('problem-open.html'), 5).join('\n');
+		expect(open).toMatch(/signed-in form yes/);
+		expect(open).toMatch(/action=problem=5/);
+		expect(open).toMatch(/input\[text\] guess_5/);
+		expect(open).toMatch(/input\[hidden\] csrf_token/);
+		const solved = describeProblemPage(fixture('problem-solved.html'), 5).join('\n');
+		expect(solved).toMatch(/"Completed on" yes, "Answer:" yes/);
+	});
+
+	it('strips query strings and odd characters from actions and names', () => {
+		const html = `${SIGN_OUT}<form method="post" action="problem=5?secret=abc#x"><input name="a b<c>" value="SECRETVALUE"></form>`;
+		const outline = describeProblemPage(html, 5).join('\n');
+		expect(outline).not.toMatch(/secret=abc|SECRETVALUE|FAKE_TOKEN_123|<c>/);
+		expect(outline).toMatch(/action=problem=5 /);
 	});
 });

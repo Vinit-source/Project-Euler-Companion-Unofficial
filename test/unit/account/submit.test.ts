@@ -396,3 +396,16 @@ describe('SubmitService with a preset answer ("Submit this answer" after a run)'
 		expect(s.client.calls).toEqual([]);
 	});
 });
+
+describe('SubmitService on an unrecognised page', () => {
+	it('sends no POST and logs a value-free outline of the page', async () => {
+		const odd = openPage().replace('<input type="submit" value="Check">', '<input type="text" name="captcha"><input type="submit" value="Check">');
+		const s = setup({ gets: [odd] });
+		expect(await s.service.submit(5)).toEqual({ kind: 'pageUnknown' });
+		expect(s.client.calls.map((c) => c.method)).toEqual(['GET']);
+		const log = s.logs.join('\n');
+		expect(log).toMatch(/page outline: .*input\[text\] captcha/);
+		expect(log).not.toContain(ANSWER);
+		expect(log).not.toContain('FAKE_ANSWER_TOKEN_456');
+	});
+});

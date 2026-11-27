@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.5 (unreleased)
+
+- When a problem page is not recognised, Submit still sends nothing, and now writes an outline of
+  the page to the Euler Companion output panel: its forms, field names and types, and whether the
+  solved markers are present. The outline never contains an answer, a token or any page text.
+
 ## 0.0.4 (unreleased)
 
 - When Submit is switched on, a run that exits normally offers **Submit this answer** with its last
