@@ -74,6 +74,25 @@ function elements(html: string, tag: string): HTMLElement[] {
 }
 
 /**
+ * The site shows a word's explanation on hover: `<strong class="tooltip">evenly divisible<span
+ * class="tooltiptext">divisible with no remainder</span></strong>`. Without the site's CSS the two
+ * would run together, so the explanation is written after the word in parentheses:
+ * `evenly divisible (divisible with no remainder)`. Runs before the allowlist pass, which then
+ * treats the result like any other markup.
+ */
+export function inlineTooltips(html: string): string {
+	const root = parse(html, PARSE_OPTIONS);
+	let changed = false;
+	walk(root, (n) => {
+		if (n instanceof HTMLElement && n.classList.contains('tooltiptext')) {
+			n.replaceWith(` (${n.innerHTML.trim()})`);
+			changed = true;
+		}
+	});
+	return changed ? root.toString() : html;
+}
+
+/**
  * Rewrites `<img>` elements: available images point at the webview URI, unavailable on-site images
  * become their alt text plus a link, anything else is removed. Returns the rewritten HTML and the
  * set of `src` values that were produced, which the final pass treats as the only allowed ones.
@@ -103,7 +122,7 @@ function rewriteImages(html: string, opts: SanitizeOptions): { html: string; src
 
 /** Sanitises a problem's HTML fragment against the allowlist and rewrites links and images. */
 export function sanitizeProblemHtml(html: string, opts: SanitizeOptions): string {
-	const { html: rewritten, srcs } = rewriteImages(html, opts);
+	const { html: rewritten, srcs } = rewriteImages(inlineTooltips(html), opts);
 	// The final, authoritative pass: nothing reaches the output without going through this allowlist.
 	return sanitizeHtml(rewritten, {
 		allowedTags: ALLOWED_TAGS,
@@ -235,7 +254,7 @@ export function htmlToPlainText(html: string): string {
 			}
 		}
 	};
-	emit(parse(html, PARSE_OPTIONS), false);
+	emit(parse(inlineTooltips(html), PARSE_OPTIONS), false);
 
 	const lines = out.split(/\r?\n/).map((line) => line.replace(/[^\S\n]+/g, ' ').trim());
 	const kept: string[] = [];

@@ -301,3 +301,28 @@ describe('saved fixtures (read-only)', () => {
 		);
 	});
 });
+
+describe('tooltips (the site explains a word on hover)', () => {
+	const PROBLEM_5 = readFileSync(new URL('../../fixtures/minimal-5.txt', import.meta.url), 'utf8');
+
+	it('the problem tab shows the explanation after the word, in parentheses', () => {
+		const html = clean(PROBLEM_5);
+		expect(html).toContain('<strong>evenly divisible (divisible with no remainder)</strong> by all');
+		expect(html).not.toContain('tooltip');
+	});
+
+	it('the Solution File header does the same', () => {
+		expect(htmlToPlainText(PROBLEM_5)).toContain(
+			'number that is evenly divisible (divisible with no remainder) by all of the numbers',
+		);
+	});
+
+	it('keeps markup inside the explanation through the allowlist, and strips what is not allowed', () => {
+		const html = clean('<b class="tooltip">x<span class="tooltiptext">a <i>b</i><script>c</script></span></b>');
+		expect(html).toBe('<b>x (a <i>b</i>)</b>');
+	});
+
+	it('leaves text without tooltips unchanged', () => {
+		expect(htmlToPlainText('<p>plain <strong>text</strong></p>')).toBe('plain text');
+	});
+});

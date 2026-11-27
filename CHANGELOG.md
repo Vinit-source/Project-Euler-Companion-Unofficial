@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (unreleased)
+
+- A word the site explains on hover, such as "evenly divisible" in Problem 5, is now followed by
+  its explanation in parentheses, both in the problem tab and in new Solution Files: "evenly
+  divisible (divisible with no remainder)". Before, the two ran together. Existing Solution Files
+  are not changed.
+
 ## 0.2.0 (unreleased)
 
 - Sync now reads Project Euler's small `minimal=solved` page, the list of solved problems,

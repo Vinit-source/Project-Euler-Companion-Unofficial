@@ -16,6 +16,7 @@ unchanged.
 | `minimal-6.txt` | https://projecteuler.net/minimal=6 |
 | `minimal-15.txt` | https://projecteuler.net/minimal=15 |
 | `minimal-22.txt` | https://projecteuler.net/minimal=22 |
+| `minimal-5.txt` | https://projecteuler.net/minimal=5 (a word with a hover explanation, `class="tooltip"`; fetched 2026-11-27 with User-Agent version 0.2.0) |
 | `minimal-1021.txt` | https://projecteuler.net/minimal=1021 (no such problem) |
 
 ## Hand-written
