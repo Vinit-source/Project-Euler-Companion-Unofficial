@@ -14,6 +14,7 @@ import { removeStaleProfiles, signInWithBrowser } from './session/loginWindow';
 import { SessionStore } from './session/store';
 import type { Cookies, SessionAccess } from './site/client';
 import { isSignedIn, parseSignOutToken } from './site/parse';
+import { describeMinimalReply, PROBE_PATHS } from './site/probe';
 import { paths } from './site/urls';
 import { resolveFeatures, type Features } from './features';
 import { makeLogger, type Logger } from './log';
@@ -244,6 +245,48 @@ export function activate(context: vscode.ExtensionContext): void {
 			await withSignInRetry(s, () => submitCommand(s, id));
 		}
 	});
+
+	// Development-only probe of the signed-in minimal= pages (Task 10). Never registered in an
+	// installed .vsix, which runs in Production mode.
+	if (accountOn && context.extensionMode !== vscode.ExtensionMode.Production) {
+		void vscode.commands.executeCommand('setContext', 'eulerCompanion.devProbe', true);
+		context.subscriptions.push(
+			vscode.commands.registerCommand('eulerCompanion.devProbeMinimal', async () => {
+				try {
+					await probeMinimalPages(s);
+				} catch (err) {
+					reportError(s, 'eulerCompanion.devProbeMinimal', err);
+				}
+			}),
+		);
+	}
+}
+
+/**
+ * Fetches each PROBE_PATHS page once with the stored session, one after another under the
+ * session lock, and logs only a value-free shape of each reply (src/site/probe.ts).
+ */
+async function probeMinimalPages(s: Services): Promise<void> {
+	if (!(await s.session.hasSession())) {
+		void vscode.window.showWarningMessage('Euler Companion: sign in first, then run the probe.');
+		return;
+	}
+	s.output.show(true);
+	s.log(`probe: fetching ${PROBE_PATHS.length} minimal= pages with the stored session`);
+	const known = s.progress.solvedIds();
+	await s.session.withLock(async () => {
+		for (const p of PROBE_PATHS) {
+			try {
+				const res = await s.client.getAuthed(p, s.session);
+				for (const line of describeMinimalReply(p, res.status, res.contentType, res.body, known)) {
+					s.log(`probe: ${line}`);
+				}
+			} catch (err) {
+				s.log(`probe: ${p}: ${err instanceof Error ? err.name : 'Error'}`);
+			}
+		}
+	});
+	s.log('probe: done');
 }
 
 /** Aborts a sign-in in progress so its browser and temporary profile are cleaned up. */

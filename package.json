@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "engines": {
@@ -96,6 +96,11 @@
         "title": "Submit Answer",
         "category": "Euler",
         "icon": "$(send)"
+      },
+      {
+        "command": "eulerCompanion.devProbeMinimal",
+        "title": "Probe minimal= Pages (development only)",
+        "category": "Euler"
       }
     ],
     "viewsContainers": {
@@ -136,6 +141,10 @@
         {
           "command": "eulerCompanion.submitAnswer",
           "when": "eulerCompanion.feature.submit"
+        },
+        {
+          "command": "eulerCompanion.devProbeMinimal",
+          "when": "eulerCompanion.devProbe"
         }
       ],
       "view/title": [

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- Development builds only: **Euler: Probe minimal= Pages (development only)** fetches
+  `minimal=connected`, `minimal=solved` and `minimal=profile` once each with the stored session and
+  logs only the shape of each reply (lengths and punctuation, never values). It exists to check the
+  pages the Project Euler team suggested for Sync. Installed builds do not register it.
+
 ## 0.1.0 (unreleased)
 
 - When Sync is switched on and you are signed in, the solved list syncs by itself the first time
