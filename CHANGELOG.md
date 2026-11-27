@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 (unreleased)
+
+- The **Sync Solved Status** button in the Problems view now shows a double tick instead of
+  circular arrows, so it is no longer confused with **Refresh Problem List** beside it.
+
 ## 0.2.2 (unreleased)
 
 - The extension has its own icon: a lowercase *e* drawn in "solved" squares. It shows in the
