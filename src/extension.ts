@@ -28,6 +28,7 @@ import { findSolutionFile, inferProblemNumber, writeSolutionFileIfAbsent } from 
 import { configuredLanguage, currentSolutionsFolder, ensureSolutionsFolder, SolutionsIndex } from './solutions/folder';
 import { runSolution } from './solutions/runner';
 import { ProblemTreeProvider, type TreeNode } from './ui/problemTree';
+import { SolutionLensProvider } from './ui/solutionLens';
 import { problemLabel } from './render/page';
 
 export const COMMAND_IDS = [
@@ -133,7 +134,27 @@ export function activate(context: vscode.ExtensionContext): void {
 		tree.refresh();
 		view.description = tree.description();
 	};
+
+	// Buttons on Solution Files: a CodeLens row above the first line and editor title buttons.
+	// The title buttons' `when` clause reads this list of Solution File paths.
+	const lens = new SolutionLensProvider({
+		isSolutionFile: (fsPath) => solutions.isSolutionFile(fsPath),
+		submitEnabled: features.submit,
+	});
+	const refreshSolutionButtons = () => {
+		const paths = solutions.solutionFilePaths().flatMap((f) => {
+			const uri = vscode.Uri.file(f);
+			return uri.fsPath === uri.path ? [uri.fsPath] : [uri.fsPath, uri.path];
+		});
+		void vscode.commands.executeCommand('setContext', 'eulerCompanion.solutionFilePaths', paths);
+		lens.refresh();
+	};
+	refreshSolutionButtons();
 	context.subscriptions.push(
+		lens,
+		vscode.languages.registerCodeLensProvider({ scheme: 'file' }, lens),
+		solutions.onDidChange(refreshSolutionButtons),
+		vscode.workspace.onDidGrantWorkspaceTrust(() => lens.refresh()),
 		output,
 		panels,
 		solutions,
@@ -253,6 +274,10 @@ async function loadList(s: Services, force = false): Promise<readonly ProblemSum
 function idFromArg(arg: unknown): number | undefined {
 	if (typeof arg === 'number' && Number.isSafeInteger(arg) && arg > 0) {
 		return arg;
+	}
+	if (arg instanceof vscode.Uri) {
+		// Invoked from a Solution File's title-bar button or CodeLens.
+		return arg.scheme === 'file' ? inferProblemNumber(arg.fsPath) : undefined;
 	}
 	if (arg && typeof arg === 'object') {
 		const node = arg as Partial<TreeNode>;
@@ -404,7 +429,19 @@ async function runSolutionCommand(s: Services, arg: unknown): Promise<void> {
 	if (id === undefined) {
 		return;
 	}
-	const name = findSolutionFile(s.solutions.fileNames(), id, configuredLanguage());
+	// Run exactly the Solution File the button was clicked on (or the one being edited), so with
+	// both a .py and a .js for one problem the visible file is the one that runs.
+	const clicked =
+		arg instanceof vscode.Uri
+			? arg
+			: idFromArg(arg) === undefined
+				? vscode.window.activeTextEditor?.document.uri
+				: undefined;
+	const clickedName =
+		clicked?.scheme === 'file' && s.solutions.isSolutionFile(clicked.fsPath) && inferProblemNumber(clicked.fsPath) === id
+			? path.basename(clicked.fsPath)
+			: undefined;
+	const name = clickedName ?? findSolutionFile(s.solutions.fileNames(), id, configuredLanguage());
 	if (!name) {
 		void vscode.window.showWarningMessage(`Euler Companion: Problem ${id} has no Solution File yet. Use "Create Solution File" first.`);
 		return;

@@ -9,7 +9,8 @@ First version.
   opened.
 - Create Solution File (Python or JavaScript) in one dedicated Solutions Folder, with the problem
   text and attribution in the header, and the problem's data files in `data/`.
-- Run Solution in trusted workspaces, without a shell and with a time limit.
+- Run Solution in trusted workspaces, without a shell and with a time limit. Each Solution File
+  has a Run Solution button above its first line and in the editor title bar.
 - Mark as Solved and Mark as Unsolved, stored in extension storage. Files are never moved or
   changed.
 - Sign In, Sync Solved Status and Submit Answer are built but switched off until the Project Euler

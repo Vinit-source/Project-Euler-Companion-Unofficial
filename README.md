@@ -23,9 +23,10 @@ solved, without leaving VS Code.
   This makes one file per problem (Python or JavaScript) in your Solutions Folder and opens it next
   to the problem. The file's header holds the problem text and its attribution. Any data files the
   problem links to are saved in the folder's `data/` subfolder.
-- **Run your solution.** **Euler: Run Solution** runs the file and shows its output in the
-  **Euler Companion** output panel, stopping it after a time limit. Your program should print its
-  answer as the last line of output.
+- **Run your solution.** Click **▷ Run Solution** above the first line of a Solution File, or the
+  ▷ button in the editor's title bar, or run **Euler: Run Solution**. The file runs and its output
+  appears in the **Euler Companion** output panel. It is stopped after a time limit. Your program
+  should print its answer as the last line of output.
 - **Track what you have solved.** When Project Euler accepts your answer, use **Euler: Mark as
   Solved** (right-click a problem) so the sidebar shows it. **Mark as Unsolved** undoes it. Marking a
   problem never moves, renames or edits your files.

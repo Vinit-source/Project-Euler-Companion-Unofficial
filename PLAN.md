@@ -280,6 +280,11 @@ statement in a tab and a code template beside it, and see progress on the list.
 - The problem tab's title bar has a **Create Solution File** button too (`menus."editor/title"`,
   `when: activeWebviewPanelId == 'eulerCompanion.problem'`). Do not use `command:` links inside the
   webview; it stays inert.
+- **Added after the owner's first try (2026-11-27):** every Solution File shows its actions where
+  the code is. A CodeLens row above line 1 has `Run Solution`, `Submit Answer` (when submit is on)
+  and `Open Problem`. The editor title bar has Run Solution (`play`) and Submit Answer (`send`,
+  when on), with `when: resourcePath in eulerCompanion.solutionFilePaths`. They appear only on
+  files directly in the Solutions Folder named `NNNN-…` or `NNNN.…`, and run the file they are on.
 - The tree refreshes whenever solved status changes or a solution file is created, renamed or
   deleted (use a `FileSystemWatcher` on the solutions folder).
 

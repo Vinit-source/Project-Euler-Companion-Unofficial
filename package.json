@@ -189,6 +189,16 @@
           "command": "eulerCompanion.createSolution",
           "when": "activeWebviewPanelId == 'eulerCompanion.problem'",
           "group": "navigation"
+        },
+        {
+          "command": "eulerCompanion.runSolution",
+          "when": "resourceScheme == file && resourcePath in eulerCompanion.solutionFilePaths && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
+        {
+          "command": "eulerCompanion.submitAnswer",
+          "when": "resourceScheme == file && resourcePath in eulerCompanion.solutionFilePaths && eulerCompanion.feature.submit",
+          "group": "navigation@2"
         }
       ]
     },

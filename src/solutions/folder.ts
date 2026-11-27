@@ -2,6 +2,7 @@
 // first-use question, and watching the folder for Solution Files appearing or disappearing.
 import * as os from 'node:os';
 import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { DEFAULT_SOLUTIONS_FOLDER } from '../constants';
 import { listSolutionFolder, problemIdsWithFiles, resolveSolutionsFolder, type Language } from './files';
@@ -103,6 +104,30 @@ export class SolutionsIndex implements vscode.Disposable {
 		return this.names;
 	}
 
+	/** The Solutions Folder being watched, if the setting is set and valid. */
+	folderPath(): string | undefined {
+		return this.folder;
+	}
+
+	/** Full paths of every Solution File (files directly in the Solutions Folder named `NNNN-…` or `NNNN.…`). */
+	solutionFilePaths(): string[] {
+		const folder = this.folder;
+		if (!folder) {
+			return [];
+		}
+		return this.names.filter((n) => problemIdsWithFiles([n]).size > 0).map((n) => path.join(folder, n));
+	}
+
+	/** True when `fsPath` is a Solution File directly in the Solutions Folder. */
+	isSolutionFile(fsPath: string): boolean {
+		const folder = this.folder;
+		return (
+			folder !== undefined &&
+			path.resolve(path.dirname(fsPath)) === path.resolve(folder) &&
+			problemIdsWithFiles([path.basename(fsPath)]).size > 0
+		);
+	}
+
 	/** Re-reads the folder now (after creating a file, for example). */
 	async rescan(): Promise<void> {
 		const folder = this.folder;
@@ -110,9 +135,10 @@ export class SolutionsIndex implements vscode.Disposable {
 		if (folder !== this.folder) {
 			return; // the setting changed meanwhile
 		}
+		const namesChanged = names.length !== this.names.length || names.some((n, i) => n !== this.names[i]);
 		this.names = names;
 		const next = problemIdsWithFiles(names);
-		const changed = next.size !== this.ids.size || [...next].some((id) => !this.ids.has(id));
+		const changed = namesChanged || next.size !== this.ids.size || [...next].some((id) => !this.ids.has(id));
 		this.ids = next;
 		if (changed) {
 			this.emitter.fire();

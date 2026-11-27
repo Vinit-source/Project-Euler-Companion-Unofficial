@@ -117,3 +117,55 @@ suite('Extension-host fetch behaves as PeClient needs', () => {
 		}
 	});
 });
+
+import * as fsp from 'node:fs/promises';
+import * as os from 'node:os';
+import * as nodePath from 'node:path';
+
+suite('Solution File buttons', () => {
+	test('a Solution File gets a Run Solution CodeLens; other files get none', async function () {
+		this.timeout(20_000);
+		const ext = vscode.extensions.getExtension(EXTENSION_ID);
+		assert.ok(ext);
+		await ext.activate();
+
+		const folder = await fsp.realpath(await fsp.mkdtemp(nodePath.join(os.tmpdir(), 'euler-lens-')));
+		const other = await fsp.realpath(await fsp.mkdtemp(nodePath.join(os.tmpdir(), 'euler-other-')));
+		const config = vscode.workspace.getConfiguration('eulerCompanion');
+		try {
+			const solution = nodePath.join(folder, '0001-placeholder.py');
+			const notes = nodePath.join(folder, 'notes.py');
+			const outside = nodePath.join(other, '0001-placeholder.py');
+			for (const f of [solution, notes, outside]) {
+				await fsp.writeFile(f, 'print("PLACEHOLDER")\n');
+			}
+			await config.update('solutionsFolder', folder, vscode.ConfigurationTarget.Global);
+
+			const titles = async (file: string): Promise<string[]> => {
+				const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+				await vscode.window.showTextDocument(doc);
+				const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', doc.uri, 10);
+				return (lenses ?? []).filter((l) => l.command?.command.startsWith('eulerCompanion.')).map((l) => l.command!.command);
+			};
+
+			// The folder is scanned asynchronously after the setting changes.
+			let found: string[] = [];
+			for (let i = 0; i < 40 && !found.includes('eulerCompanion.runSolution'); i++) {
+				await new Promise((r) => setTimeout(r, 250));
+				found = await titles(solution);
+			}
+			assert.ok(found.includes('eulerCompanion.runSolution'), `no Run Solution lens, got: ${found.join(', ')}`);
+			assert.ok(found.includes('eulerCompanion.openProblem'));
+			// Submit is switched off in this build, so its button must not appear.
+			assert.ok(!found.includes('eulerCompanion.submitAnswer'));
+
+			assert.deepStrictEqual(await titles(notes), [], 'a file that is not a Solution File got buttons');
+			assert.deepStrictEqual(await titles(outside), [], 'a file outside the Solutions Folder got buttons');
+		} finally {
+			await config.update('solutionsFolder', undefined, vscode.ConfigurationTarget.Global);
+			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+			await fsp.rm(folder, { recursive: true, force: true });
+			await fsp.rm(other, { recursive: true, force: true });
+		}
+	});
+});
