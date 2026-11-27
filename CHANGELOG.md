@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.4 (unreleased)
+
+- When Submit is switched on, a run that exits normally offers **Submit this answer** with its last
+  line of output. It opens the usual confirmation dialog without the answer box, and nothing is
+  sent unless you confirm. It is not offered after a crash or timeout, or for a problem marked
+  Solved.
+
 ## 0.0.3 (unreleased)
 
 - Development and test builds can switch on the account features for testing, so the Submit

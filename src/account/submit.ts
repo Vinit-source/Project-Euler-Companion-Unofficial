@@ -60,7 +60,13 @@ export class SubmitService {
 	 * Steps 1–6 of PLAN.md 6.4 "Submit", none repeated automatically. SignedOutError propagates
 	 * (the caller runs the signed-out flow). The answer value is never logged or stored.
 	 */
-	async submit(id: number, suggestion?: string): Promise<SubmitOutcome> {
+	/**
+	 * `preset` is an answer the member chose to submit from a finished run's notification. When it
+	 * is a valid answer the input box is skipped, but the confirmation modal is not: one
+	 * confirmation, one request, exactly as for a typed answer. An invalid preset falls back to
+	 * the input box, pre-filled with it.
+	 */
+	async submit(id: number, suggestion?: string, preset?: string): Promise<SubmitOutcome> {
 		// Step 1. Everything up to setting `inFlight` runs synchronously, so two calls in the same
 		// tick cannot both pass this check.
 		if (this.inFlight) {
@@ -72,7 +78,7 @@ export class SubmitService {
 		}
 		this.inFlight = true;
 		try {
-			return await this.run(id, suggestion);
+			return await this.run(id, preset ?? suggestion, preset);
 		} finally {
 			this.inFlight = false;
 		}
@@ -83,11 +89,13 @@ export class SubmitService {
 		return ms > 0 ? { kind: 'coolingDown', secondsLeft: Math.ceil(ms / 1000) } : undefined;
 	}
 
-	private async run(id: number, suggestion: string | undefined): Promise<SubmitOutcome> {
+	private async run(id: number, suggestion: string | undefined, preset: string | undefined): Promise<SubmitOutcome> {
 		const { client, session, progress, cooldown, ui } = this.deps;
 
 		// Step 2. The value lives only in this local; it is never logged, stored or put in an error.
-		const raw = await ui.askAnswer(id, suggestion, validateAnswer);
+		// A valid preset (from "Submit this answer" after a run) skips only the input box.
+		const raw =
+			preset !== undefined && normaliseAnswer(preset).ok ? preset : await ui.askAnswer(id, suggestion, validateAnswer);
 		if (raw === undefined) {
 			return { kind: 'cancelled' };
 		}

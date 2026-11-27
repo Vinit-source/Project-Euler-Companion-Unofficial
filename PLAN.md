@@ -527,7 +527,11 @@ and say the site changed.
 
 **Submit.** In this order, with no step repeated automatically:
 1. Refuse if a submission is in flight or the cool-down is running (show seconds left).
-2. Ask for the answer, pre-filled with the last run's suggestion. `normaliseAnswer`: trim; if it
+2. Ask for the answer, pre-filled with the last run's suggestion. **Added 2026-11-27 (v0.0.4, owner's
+   request):** after a run that exits with code 0, a notification offers "Submit this answer" with
+   the last output line; choosing it skips this input box only. Steps 1 and 3–6 are unchanged, so
+   the modal confirmation still shows the exact value. Not offered after a crash or timeout, for a
+   problem already Solved, or for a line that fails `normaliseAnswer`. `normaliseAnswer`: trim; if it
    matches `^-?\d{1,3}(,\d{3})+$` remove the commas; reject empty or longer than 30.
 3. Modal: `Submit "233168" as your answer to Problem 1?` with **Submit** and Cancel.
 4. `getAuthed("/problem=N")` → `parseProblemPage`. `solved` → mark solved, stop. `signedOut` → the

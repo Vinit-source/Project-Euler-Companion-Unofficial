@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { Cooldown } from './account/cooldown';
 import { SubmitService, type SubmitUi } from './account/submit';
 import { droppedNotice, SyncService } from './account/sync';
+import { normaliseAnswer } from './answer';
 import { DATA_SUBFOLDER, LOGIN_TIMEOUT_MS, OUTPUT_CHANNEL_NAME, PROBLEMS_VIEW_ID } from './constants';
 import { findBrowser } from './session/browserFinder';
 import { removeStaleProfiles, signInWithBrowser } from './session/loginWindow';
@@ -505,9 +506,40 @@ async function runSolutionCommand(s: Services, arg: unknown): Promise<void> {
 			}
 			if (result.timedOut) {
 				void vscode.window.showWarningMessage(`Euler Companion: ${name} was stopped after ${timeoutSeconds} s.`);
+			} else {
+				offerSubmitFromRun(s, id, result.exitCode, result.lastLine);
 			}
 			break;
 	}
+}
+
+/**
+ * After a clean run, offers "Submit this answer" with the run's last output line. The button only
+ * opens the confirmation modal (it skips the answer box); nothing is sent without that confirmation.
+ * Offered only when Submit is switched on, the program exited with code 0, the last line is a
+ * valid answer, and the problem is not already marked Solved.
+ */
+function offerSubmitFromRun(s: Services, id: number, exitCode: number | null, lastLine: string | undefined): void {
+	if (!s.features.submit || exitCode !== 0 || lastLine === undefined || s.progress.isSolved(id)) {
+		return;
+	}
+	const normalised = normaliseAnswer(lastLine);
+	if (!normalised.ok) {
+		return;
+	}
+	const value = normalised.value;
+	void vscode.window
+		.showInformationMessage(`Problem ${id} finished. Last line of output: ${value}`, 'Submit this answer')
+		.then(async (choice) => {
+			if (choice !== 'Submit this answer') {
+				return;
+			}
+			try {
+				await withSignInRetry(s, () => submitCommand(s, id, value));
+			} catch (err) {
+				reportError(s, 'eulerCompanion.submitAnswer', err);
+			}
+		});
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -711,8 +743,8 @@ async function syncCommand(s: Services): Promise<void> {
 	}
 }
 
-async function submitCommand(s: Services, id: number): Promise<void> {
-	const r = await s.submit.submit(id, s.suggestions.get(id));
+async function submitCommand(s: Services, id: number, preset?: string): Promise<void> {
+	const r = await s.submit.submit(id, s.suggestions.get(id), preset);
 	switch (r.kind) {
 		case 'busy':
 			void vscode.window.showInformationMessage('Euler Companion: a submission is already in progress.');

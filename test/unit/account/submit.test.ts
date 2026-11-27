@@ -349,3 +349,50 @@ describe('SubmitService', () => {
 		expect(src).not.toMatch(/from ['"]vscode['"]/);
 	});
 });
+
+describe('SubmitService with a preset answer ("Submit this answer" after a run)', () => {
+	const PRESET = 'PLACEHOLDER_PRESET';
+
+	it('skips the input box but still asks for confirmation, then sends one GET and one POST', async () => {
+		const s = setup({ gets: [openPage()], posts: [fixture('submit-wrong.html')] });
+		expect(await s.service.submit(5, undefined, PRESET)).toEqual({ kind: 'wrong' });
+		expect(s.ui.asked).toBe(0);
+		expect(s.ui.confirmed).toEqual([{ id: 5, value: PRESET }]);
+		expect(s.client.calls).toEqual([
+			{ method: 'GET', path: '/problem=5', inLock: true },
+			{ method: 'POST', path: '/problem=5', form: { guess_5: PRESET, csrf_token: 'FAKE_ANSWER_TOKEN_456' }, inLock: true },
+		]);
+	});
+
+	it('sends nothing when the confirmation is cancelled', async () => {
+		const s = setup({ gets: [openPage()], ui: new FakeUi(ANSWER, false) });
+		expect(await s.service.submit(5, undefined, PRESET)).toEqual({ kind: 'cancelled' });
+		expect(s.ui.asked).toBe(0);
+		expect(s.ui.confirmed).toEqual([{ id: 5, value: PRESET }]);
+		expect(s.client.calls).toEqual([]);
+	});
+
+	it('is refused during the cool-down before any confirmation', async () => {
+		const s = setup({ gets: [openPage()] });
+		await s.cooldown.start();
+		expect((await s.service.submit(5, undefined, PRESET)).kind).toBe('coolingDown');
+		expect(s.ui.confirmed).toEqual([]);
+		expect(s.client.calls).toEqual([]);
+	});
+
+	it('normalises the preset, so the modal shows exactly what is sent', async () => {
+		const s = setup({ gets: [openPage()], posts: [fixture('submit-wrong.html')] });
+		await s.service.submit(5, undefined, '233,168');
+		expect(s.ui.confirmed).toEqual([{ id: 5, value: '233168' }]);
+		expect(s.client.calls[1]).toMatchObject({ method: 'POST', form: { guess_5: '233168' } });
+	});
+
+	it('falls back to the input box, pre-filled, when the preset is not a valid answer', async () => {
+		const bad = 'x'.repeat(31);
+		const s = setup({ gets: [openPage()], ui: new FakeUi(null) });
+		expect(await s.service.submit(5, undefined, bad)).toEqual({ kind: 'cancelled' });
+		expect(s.ui.asked).toBe(1);
+		expect(s.ui.suggestion).toBe(bad);
+		expect(s.client.calls).toEqual([]);
+	});
+});
