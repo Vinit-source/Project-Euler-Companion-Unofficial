@@ -155,6 +155,10 @@ read: `minimal=solved` and `minimal=profile` give the member's solve history, an
   of 1,020, matching the site (v0.1.1).
 - The `minimal=` pages were probed (shapes above). From v0.2.0 Sync reads `minimal=solved` and the
   sign-in check reads `minimal=connected`, so `/progress` is no longer requested.
+- **Sync through `minimal=solved` works (v0.2.0/0.2.1).** One `GET /minimal=solved` per Sync, no
+  `/progress`. It showed 2 solved, then 3 after the owner submitted their own answer to Problem 5
+  (`correct`). The sign-in check through `minimal=connected` has not yet run live (no sign-in since
+  v0.2.0), and neither has the empty-reply path (`minimal=connected`, then `/about`).
 - Sign-out, `keep_alive` renewal and session length not yet observed.
 
 ### Unverified — confirm in task 10, with the owner
