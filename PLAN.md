@@ -207,6 +207,9 @@ Category `Euler`, so they appear as "Euler: …" in the Command Palette.
   on, the active editor's file name (leading digits), the active problem tab, otherwise an input box.
 - Activation: the commands and the sidebar view only (VS Code generates both from the manifest).
   No `*`.
+  **Changed 2026-11-27 (v0.0.2):** also `onLanguage:python` and `onLanguage:javascript`, so the
+  Solution File buttons appear when a file is opened without visiting the sidebar first.
+  Activation still makes no request.
 
 ### 5.4 Settings
 

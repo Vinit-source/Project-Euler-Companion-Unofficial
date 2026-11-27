@@ -16,6 +16,24 @@ const EXPECTED_COMMANDS = [
 	'eulerCompanion.submitAnswer',
 ];
 
+// Must run first, before any other test activates the extension: opening a Solution File alone
+// has to start the extension, or its Run Solution button never appears.
+suite('Activation', () => {
+	test('opening a Python file activates the extension without any other action', async function () {
+		this.timeout(20_000);
+		const ext = vscode.extensions.getExtension(EXTENSION_ID);
+		assert.ok(ext);
+		assert.strictEqual(ext.isActive, false, 'something activated the extension before this test');
+		const doc = await vscode.workspace.openTextDocument({ language: 'python', content: 'print("PLACEHOLDER")\n' });
+		await vscode.window.showTextDocument(doc);
+		for (let i = 0; i < 40 && !ext.isActive; i++) {
+			await new Promise((r) => setTimeout(r, 250));
+		}
+		assert.strictEqual(ext.isActive, true, 'opening a Python file did not activate the extension');
+		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+	});
+});
+
 suite('Euler Companion smoke test', () => {
 	test('activates and registers all ten commands', async () => {
 		const ext = vscode.extensions.getExtension(EXTENSION_ID);

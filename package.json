@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "engines": {
@@ -20,7 +20,10 @@
   "extensionKind": [
     "ui"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:python",
+    "onLanguage:javascript"
+  ],
   "main": "./dist/extension.js",
   "capabilities": {
     "untrustedWorkspaces": {
