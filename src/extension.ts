@@ -63,7 +63,9 @@ interface Services {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-	const features = resolveFeatures(context.extensionMode === vscode.ExtensionMode.Development, process.env);
+	// The env override works only when VS Code was started for development (F5) or by the test
+	// runner. An installed .vsix always runs in Production mode, where the switches stay off.
+	const features = resolveFeatures(context.extensionMode !== vscode.ExtensionMode.Production, process.env);
 	void vscode.commands.executeCommand('setContext', 'eulerCompanion.feature.sync', features.sync);
 	void vscode.commands.executeCommand('setContext', 'eulerCompanion.feature.submit', features.submit);
 	void vscode.commands.executeCommand('setContext', 'eulerCompanion.feature.account', features.sync || features.submit);

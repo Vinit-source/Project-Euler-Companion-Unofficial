@@ -11,7 +11,8 @@ export const FEATURES: Features = Object.freeze({ sync: false, submit: false });
 export const DEV_FEATURES_ENV = 'EULER_COMPANION_DEV_FEATURES';
 
 /**
- * Returns the switches in effect. `isDevelopment` must be
+ * Returns the switches in effect. `isDevelopment` is true for ExtensionMode.Development and Test
+ * (never for an installed .vsix, which runs in Production). It was
  * `context.extensionMode === ExtensionMode.Development`; outside development the env variable
  * is ignored.
  */

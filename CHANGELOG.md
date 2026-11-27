@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.3 (unreleased)
+
+- Development and test builds can switch on the account features for testing, so the Submit
+  Answer button can be checked. Installed builds are unchanged: Sync and Submit stay off.
+
 ## 0.0.2 (unreleased)
 
 - Each Solution File has a **Run Solution** button above its first line and in the editor title
