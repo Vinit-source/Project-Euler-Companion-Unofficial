@@ -55,8 +55,52 @@ export function browserArgs(profileDir: string): string[] {
 		'--no-first-run',
 		'--no-default-browser-check',
 		'--disable-extensions',
+		// Keep the temporary browser from talking to anything but the page the member opens.
+		'--disable-background-networking',
+		'--disable-component-update',
+		'--disable-sync',
+		'--no-pings',
 		SIGN_IN_URL,
 	];
+}
+
+/** A leftover profile older than this cannot belong to a sign-in still in progress (5 min limit). */
+export const STALE_PROFILE_AGE_MS = 15 * 60 * 1000;
+
+/**
+ * Deletes sign-in profiles left behind when VS Code quit or crashed during a sign-in, so their
+ * cookies do not stay on disk. Only directories directly in `tmpDir` named with our prefix, owned
+ * by this user, not symlinks, and older than STALE_PROFILE_AGE_MS. Never throws.
+ */
+export async function removeStaleProfiles(tmpDir: string, now: () => number = Date.now): Promise<number> {
+	let removed = 0;
+	let names: string[];
+	try {
+		names = await fs.readdir(tmpDir);
+	} catch {
+		return 0;
+	}
+	const uid = typeof process.getuid === 'function' ? process.getuid() : undefined;
+	for (const name of names) {
+		if (!name.startsWith(PROFILE_PREFIX)) {
+			continue;
+		}
+		const full = path.join(tmpDir, name);
+		try {
+			const st = await fs.lstat(full);
+			if (!st.isDirectory() || st.isSymbolicLink() || (uid !== undefined && st.uid !== uid)) {
+				continue;
+			}
+			if (now() - st.mtimeMs < STALE_PROFILE_AGE_MS) {
+				continue;
+			}
+			await fs.rm(full, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+			removed++;
+		} catch {
+			// best effort
+		}
+	}
+	return removed;
 }
 
 interface CdpCookie {
@@ -154,6 +198,7 @@ export async function signInWithBrowser(deps: LoginDeps): Promise<LoginResult> {
 	const disposers: Array<() => void> = [];
 
 	try {
+		await removeStaleProfiles(deps.tmpDir);
 		dir = await fs.mkdtemp(path.join(deps.tmpDir, PROFILE_PREFIX));
 		await fs.chmod(dir, 0o700);
 		if (deps.cancel.aborted) {

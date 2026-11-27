@@ -222,6 +222,15 @@ export async function runSolution(opts: RunOptions, cancel?: AbortSignal): Promi
 				return;
 			}
 			cleanup();
+			// Stop anything the solution left running in the background (its process group), so
+			// nothing it started outlives the run or the time limit.
+			if (opts.platform !== 'win32' && child.pid !== undefined) {
+				try {
+					process.kill(-child.pid, 'SIGKILL');
+				} catch {
+					// ESRCH: nothing left in the group.
+				}
+			}
 			const elapsedMs = Date.now() - started;
 			if (!endsWithNewline) {
 				opts.output.append('\n');

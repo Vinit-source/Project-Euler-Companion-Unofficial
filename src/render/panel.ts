@@ -8,6 +8,8 @@ import { renderMath } from './math';
 import { buildMessagePage, buildProblemPage, problemLabel } from './page';
 import { listImageUrls, sanitizeProblemHtml } from './sanitize';
 
+const MAX_IMAGES_PER_PROBLEM = 20;
+
 interface Entry {
 	readonly panel: vscode.WebviewPanel;
 	readonly title: string;
@@ -155,7 +157,8 @@ export class ProblemPanels implements vscode.Disposable {
 			}
 
 			const images = new Map<string, string>();
-			for (const url of listImageUrls(html)) {
+			// A cap keeps one odd page from triggering many downloads; the rest show as alt text + link.
+			for (const url of listImageUrls(html).slice(0, MAX_IMAGES_PER_PROBLEM)) {
 				const localPath = await this.service.getImage(url);
 				if (stale()) {
 					return;

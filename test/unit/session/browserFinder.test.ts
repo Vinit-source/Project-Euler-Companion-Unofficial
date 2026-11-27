@@ -81,7 +81,6 @@ describe('candidateBrowserPaths', () => {
 		'/opt/brave.com/brave/brave',
 		'/usr/bin/chromium',
 		'/usr/bin/chromium-browser',
-		'/snap/bin/chromium',
 	];
 
 	it('linux: Chrome, Edge, Brave, Chromium at standard paths', () => {

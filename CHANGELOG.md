@@ -1,9 +1,16 @@
-# Change Log
+# Changelog
 
-All notable changes to the "euler-companion" extension will be documented in this file.
+## 0.0.1 (unreleased)
 
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+First version.
 
-## [Unreleased]
-
-- Initial release
+- Sidebar problem list with In Progress, All, Recent and Solved groups, and progress in the header.
+- Open Problem… search; problems open in their own tab with typeset maths, and work offline once
+  opened.
+- Create Solution File (Python or JavaScript) in one dedicated Solutions Folder, with the problem
+  text and attribution in the header, and the problem's data files in `data/`.
+- Run Solution in trusted workspaces, without a shell and with a time limit.
+- Mark as Solved and Mark as Unsolved, stored in extension storage. Files are never moved or
+  changed.
+- Sign In, Sync Solved Status and Submit Answer are built but switched off until the Project Euler
+  team approves them.

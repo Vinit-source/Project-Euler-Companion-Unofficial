@@ -36,7 +36,7 @@
     "commands": [
       {
         "command": "eulerCompanion.openProblem",
-        "title": "Open Problem…",
+        "title": "Open Problem\u2026",
         "category": "Euler",
         "icon": "$(search)"
       },
@@ -216,7 +216,8 @@
             "type": "string"
           },
           "default": [],
-          "markdownDescription": "Command used by **Run Solution**, as a list of arguments (no shell). `${file}` and `${problem}` are replaced. Empty means `python3` for `.py` files (`python` on Windows) and `node` for `.js`/`.mjs` files."
+          "markdownDescription": "Command used by **Run Solution**, as a list of arguments (no shell). `${file}` and `${problem}` are replaced. Empty means `python3` for `.py` files (`python` on Windows) and `node` for `.js`/`.mjs` files.",
+          "scope": "machine"
         },
         "eulerCompanion.runTimeoutSeconds": {
           "type": "number",

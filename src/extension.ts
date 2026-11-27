@@ -9,7 +9,7 @@ import { SubmitService, type SubmitUi } from './account/submit';
 import { droppedNotice, SyncService } from './account/sync';
 import { DATA_SUBFOLDER, LOGIN_TIMEOUT_MS, OUTPUT_CHANNEL_NAME, PROBLEMS_VIEW_ID } from './constants';
 import { findBrowser } from './session/browserFinder';
-import { signInWithBrowser } from './session/loginWindow';
+import { removeStaleProfiles, signInWithBrowser } from './session/loginWindow';
 import { SessionStore } from './session/store';
 import type { Cookies, SessionAccess } from './site/client';
 import { isSignedIn, parseSignOutToken } from './site/parse';
@@ -70,6 +70,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	const output = vscode.window.createOutputChannel(OUTPUT_CHANNEL_NAME);
 	const log = makeLogger((line) => output.appendLine(`[${new Date().toISOString()}] ${line}`));
 	const storageDir = context.globalStorageUri.fsPath;
+	void fs.mkdir(storageDir, { recursive: true }).catch(() => undefined);
 	const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 	const client = new PeClient(globalThis.fetch.bind(globalThis), Date.now, sleep, log);
 	const cache = new FileCache(path.join(storageDir, 'cache'));
@@ -78,7 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	const panels = new ProblemPanels(context.extensionUri, problems, cache.imageDir);
 	const solutions = new SolutionsIndex();
 	const session = new SessionStore(context.secrets, storageDir);
-	const cooldown = new Cooldown(context.globalState, Date.now);
+	const cooldown = new Cooldown(context.globalState, Date.now, path.join(storageDir, 'cooldown'));
 	const sync = new SyncService({ client, session, progress, now: Date.now, log });
 	const submitUi: SubmitUi = {
 		askAnswer: (id, suggestion, validate) =>
@@ -182,6 +183,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	const accountOn = features.sync || features.submit;
 	if (accountOn) {
 		void session.hasSession().then((has) => setSignedInContext(has));
+		// Delete sign-in profiles a crash or quit may have left behind (they hold cookies).
+		void removeStaleProfiles(os.tmpdir());
 	}
 	const requireFeature = (on: boolean): boolean => {
 		if (!on) {
@@ -215,7 +218,17 @@ export function activate(context: vscode.ExtensionContext): void {
 	});
 }
 
-export function deactivate(): void {}
+/** Aborts a sign-in in progress so its browser and temporary profile are cleaned up. */
+let activeSignIn: { cancel: AbortController; done: PromiseLike<unknown> } | undefined;
+
+export async function deactivate(): Promise<void> {
+	const pending = activeSignIn;
+	if (pending) {
+		pending.cancel.abort();
+		// Give the clean-up (kill browser, delete profile) a few seconds before VS Code exits.
+		await Promise.race([Promise.resolve(pending.done).catch(() => undefined), new Promise((r) => setTimeout(r, 4000))]);
+	}
+}
 
 // ---------------------------------------------------------------------------------------------
 // Problem list
@@ -504,8 +517,12 @@ async function signIn(s: Services): Promise<boolean> {
 		}
 	};
 
+	if (activeSignIn) {
+		void vscode.window.showInformationMessage('Euler Companion: a sign-in window is already open.');
+		return false;
+	}
 	const cancel = new AbortController();
-	const result = await vscode.window.withProgress(
+	const running = vscode.window.withProgress(
 		{
 			location: vscode.ProgressLocation.Notification,
 			title: 'Sign in to Project Euler in the browser window that just opened.',
@@ -524,6 +541,13 @@ async function signIn(s: Services): Promise<boolean> {
 			});
 		},
 	);
+	activeSignIn = { cancel, done: running };
+	let result: Awaited<typeof running>;
+	try {
+		result = await running;
+	} finally {
+		activeSignIn = undefined;
+	}
 
 	switch (result.kind) {
 		case 'signedIn':
@@ -549,22 +573,31 @@ async function signOut(s: Services): Promise<void> {
 	let toldSite = false;
 	try {
 		await s.session.withLock(async () => {
-			const about = await s.client.getAuthed(paths.about, s.session);
-			const token = parseSignOutToken(about.body);
-			if (!token) {
-				throw new PageChangedError('Sign-out form not found');
+			try {
+				const about = await s.client.getAuthed(paths.about, s.session);
+				const token = parseSignOutToken(about.body);
+				if (!token) {
+					throw new PageChangedError('Sign-out form not found');
+				}
+				const reply = await s.client.postAuthed(paths.signOut, { csrf_token: token }, s.session);
+				// Only call it done if the reply no longer shows the signed-in sign-out form.
+				toldSite = !isSignedIn(reply.body);
+			} catch (err) {
+				// SignedOutError: the site already considers this session signed out.
+				toldSite = err instanceof SignedOutError;
+				if (!toldSite) {
+					s.log(`sign-out request failed: ${err instanceof Error ? err.name : 'Error'}`);
+				}
+			} finally {
+				// Inside the lock, so no other window can write the cookies back afterwards.
+				await s.session.clear();
 			}
-			await s.client.postAuthed(paths.signOut, { csrf_token: token }, s.session);
 		});
-		toldSite = true;
 	} catch (err) {
-		// Already signed out on the site: nothing more to tell it.
-		toldSite = err instanceof SignedOutError;
-		if (!toldSite) {
-			s.log(`sign-out request failed: ${err instanceof Error ? err.name : 'Error'}`);
-		}
-	} finally {
+		// The lock could not be taken: still delete the cookies.
+		s.log(`sign-out lock failed: ${err instanceof Error ? err.name : 'Error'}`);
 		await s.session.clear();
+	} finally {
 		setSignedInContext(false);
 	}
 	if (toldSite) {
@@ -574,6 +607,12 @@ async function signOut(s: Services): Promise<void> {
 			'Euler Companion: signed out in VS Code, but Project Euler could not be told. To be sure, remove the persistent login from your Account page on projecteuler.net.',
 		);
 	}
+}
+
+/** Deletes the stored cookies under the session lock (falls back to an unlocked delete). */
+async function clearSession(s: Services): Promise<void> {
+	await s.session.withLock(() => s.session.clear()).catch(() => s.session.clear());
+	setSignedInContext(false);
 }
 
 /**
@@ -589,8 +628,7 @@ async function withSignInRetry(s: Services, run: () => Promise<void>): Promise<v
 			throw err;
 		}
 	}
-	await s.session.clear();
-	setSignedInContext(false);
+	await clearSession(s);
 	const choice = await vscode.window.showWarningMessage('Sign in to Project Euler to continue', 'Open');
 	if (choice !== 'Open' || !(await signIn(s))) {
 		return;
@@ -599,8 +637,7 @@ async function withSignInRetry(s: Services, run: () => Promise<void>): Promise<v
 		await run();
 	} catch (err) {
 		if (err instanceof SignedOutError) {
-			await s.session.clear();
-			setSignedInContext(false);
+			await clearSession(s);
 			void vscode.window.showWarningMessage('Euler Companion: Project Euler still reports you as signed out.');
 			return;
 		}

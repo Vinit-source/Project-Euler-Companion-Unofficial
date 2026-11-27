@@ -92,3 +92,36 @@ describe('Cooldown', () => {
 		expect(new Cooldown(state, clock.now).remainingMs()).toBe(0);
 	});
 });
+
+describe('Cooldown mirror file (review fix: second window sees it at once)', () => {
+	it('a second window with its own (stale) state sees a cool-down started by the first', async () => {
+		const { mkdtempSync, rmSync } = await import('node:fs');
+		const { join } = await import('node:path');
+		const { tmpdir } = await import('node:os');
+		const { MemoryMemento } = await import('../../../src/util');
+		const { Cooldown } = await import('../../../src/account/cooldown');
+		const dir = mkdtempSync(join(tmpdir(), 'euler-cooldown-'));
+		try {
+			const file = join(dir, 'cooldown');
+			let t = 1_000_000;
+			const now = () => t;
+			const windowA = new Cooldown(new MemoryMemento(), now, file);
+			const windowB = new Cooldown(new MemoryMemento(), now, file); // globalState not yet propagated
+			expect(windowB.remainingMs()).toBe(0);
+			await windowA.start();
+			expect(windowB.remainingMs()).toBe(60_000);
+			t += 59_000;
+			expect(windowB.remainingMs()).toBe(1_000);
+			t += 1_000;
+			expect(windowB.remainingMs()).toBe(0);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('ignores a missing or garbage mirror file', async () => {
+		const { MemoryMemento } = await import('../../../src/util');
+		const { Cooldown } = await import('../../../src/account/cooldown');
+		expect(new Cooldown(new MemoryMemento(), () => 5, '/nonexistent/dir/cooldown').remainingMs()).toBe(0);
+	});
+});

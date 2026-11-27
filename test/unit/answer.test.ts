@@ -55,3 +55,23 @@ describe('normaliseAnswer', () => {
 		expect(!r.ok && r.reason).toMatch(/control character|line break/i);
 	});
 });
+
+describe('normaliseAnswer: only printable ASCII is sent (review fix)', () => {
+	it.each([
+		['zero-width space', '1234​'],
+		['right-to-left override', '12‮34'],
+		['left-to-right isolate', '⁦1234'],
+		['word joiner', '12⁠34'],
+		['soft hyphen', '12­34'],
+		['mid-string BOM', '12﻿34'],
+		['tag character', '1234\u{E0041}'],
+		['non-ASCII digit', '١٢٣'],
+	])('rejects a %s', (_label, raw) => {
+		const r = normaliseAnswer(raw);
+		expect(r.ok).toBe(false);
+	});
+
+	it('still accepts ordinary punctuation and letters', () => {
+		expect(normaliseAnswer('-1.5e3/x_y')).toEqual({ ok: true, value: '-1.5e3/x_y' });
+	});
+});

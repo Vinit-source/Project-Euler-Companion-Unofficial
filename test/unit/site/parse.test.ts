@@ -288,3 +288,21 @@ describe('parseProgress', () => {
 		}
 	});
 });
+
+describe('parseProblemPage fails closed on unexpected form fields (review fix)', () => {
+	const open = fixture('problem-open.html');
+	const insertIntoForm = (extra: string) => open.replace('<input type="submit" value="Check">', `${extra}<input type="submit" value="Check">`);
+
+	it('still reads the plain answer form as open', () => {
+		expect(parseProblemPage(open, 5).kind).toBe('open');
+	});
+	it.each([
+		['a CAPTCHA text box', '<input type="text" name="captcha" required>'],
+		['a checkbox', '<input type="checkbox" name="confirm">'],
+		['a select', '<select name="x"><option>1</option></select>'],
+		['a textarea', '<textarea name="note"></textarea>'],
+		['a named submit button', '<input type="submit" name="go" value="Go">'],
+	])('returns unknown when the form also has %s', (_label, extra) => {
+		expect(parseProblemPage(insertIntoForm(extra), 5)).toEqual({ kind: 'unknown' });
+	});
+});

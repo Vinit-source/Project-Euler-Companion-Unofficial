@@ -36,7 +36,6 @@ const LINUX_PATHS = [
 	'/opt/brave.com/brave/brave',
 	'/usr/bin/chromium',
 	'/usr/bin/chromium-browser',
-	'/snap/bin/chromium',
 ];
 
 /** Windows env keys are case-insensitive; an empty value counts as unset. */

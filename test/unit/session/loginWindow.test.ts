@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FrameDecoder, encodeFrame } from '../../../src/session/cdpPipe';
-import { browserArgs, signInWithBrowser, type LoginDeps, type LoginResult } from '../../../src/session/loginWindow';
+import { browserArgs, removeStaleProfiles, signInWithBrowser, type LoginDeps, type LoginResult } from '../../../src/session/loginWindow';
 import type { Cookies } from '../../../src/site/client';
 
 const SESSION = 'PLACEHOLDER_SESSION_VALUE';
@@ -136,9 +136,45 @@ describe('browserArgs', () => {
 			'--no-first-run',
 			'--no-default-browser-check',
 			'--disable-extensions',
+			'--disable-background-networking',
+			'--disable-component-update',
+			'--disable-sync',
+			'--no-pings',
 			'https://projecteuler.net/sign_in',
 		]);
 		expect(args.some((a) => a.startsWith('--remote-debugging-port'))).toBe(false);
+	});
+});
+
+describe('removeStaleProfiles (review fix: profiles left by a crash)', () => {
+	it('removes only old directories with our prefix, never recent ones or other names', async () => {
+		const base = await fs.mkdtemp(path.join(os.tmpdir(), 'euler-stale-'));
+		try {
+			const old = path.join(base, 'euler-companion-login-OLD');
+			const recent = path.join(base, 'euler-companion-login-NEW');
+			const other = path.join(base, 'something-else');
+			const oldFile = path.join(base, 'euler-companion-login-file');
+			for (const d of [old, recent, other]) {
+				await fs.mkdir(d);
+				await fs.writeFile(path.join(d, 'Cookies'), 'PLACEHOLDER');
+			}
+			await fs.writeFile(oldFile, 'x');
+			const past = new Date(Date.now() - 60 * 60 * 1000);
+			await fs.utimes(old, past, past);
+			await fs.utimes(other, past, past);
+			await fs.utimes(oldFile, past, past);
+			expect(await removeStaleProfiles(base)).toBe(1);
+			expect(existsSync(old)).toBe(false);
+			expect(existsSync(recent)).toBe(true);
+			expect(existsSync(other)).toBe(true);
+			expect(existsSync(oldFile)).toBe(true);
+		} finally {
+			await fs.rm(base, { recursive: true, force: true });
+		}
+	});
+
+	it('never throws for a missing folder', async () => {
+		expect(await removeStaleProfiles('/nonexistent/euler-dir')).toBe(0);
 	});
 });
 

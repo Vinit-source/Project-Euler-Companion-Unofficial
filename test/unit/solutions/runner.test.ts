@@ -238,5 +238,10 @@ describe('runSolution', () => {
 		}
 		expect(r).toMatchObject({ kind: 'finished', exitCode: 0, timedOut: false, lastLine: 'done-early' });
 		expect(r.kind === 'finished' && r.elapsedMs).toBeLessThan(5000);
+		// Review fix: the leftover background process is killed when the run ends (POSIX).
+		if (process.platform !== 'win32' && pid > 0) {
+			await new Promise((res) => setTimeout(res, 100));
+			expect(() => process.kill(pid, 0)).toThrow();
+		}
 	});
 });

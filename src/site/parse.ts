@@ -155,7 +155,17 @@ export function parseProblemPage(html: string, id: number): ProblemPage {
 		}
 		const hasField = form.querySelectorAll('input').some((i) => attr(i, 'name') === field);
 		const token = hiddenCsrfToken(form);
-		if (hasField && token !== undefined) {
+		// Fail closed: a form asking for anything beyond the answer, the token and an unnamed submit
+		// button (a CAPTCHA, a confirmation box, …) is not one this extension may post.
+		const onlyExpected = form.querySelectorAll('input, select, textarea').every((el) => {
+			if ((el.rawTagName ?? '').toLowerCase() !== 'input') {
+				return false;
+			}
+			const name = attr(el, 'name');
+			const type = attr(el, 'type').toLowerCase();
+			return name === field || name === 'csrf_token' || (type === 'submit' && name === '');
+		});
+		if (hasField && token !== undefined && onlyExpected) {
 			open.push({ field, csrfToken: token });
 		}
 	}
