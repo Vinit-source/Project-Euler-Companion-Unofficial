@@ -625,6 +625,7 @@ async function signIn(s: Services): Promise<boolean> {
 		activeSignIn = undefined;
 	}
 
+	s.log(`Sign-in: ended (${result.kind === 'signedIn' ? 'signed in' : result.kind}).`);
 	switch (result.kind) {
 		case 'signedIn':
 			await s.session.withLock(() => s.session.write(result.cookies));

@@ -2,9 +2,17 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read problems, run your solutions, submit answers and sync your solved list",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "vinitgore",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Vinit-source/Project-Euler-Companion-Unofficial.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Vinit-source/Project-Euler-Companion-Unofficial/issues"
+  },
+  "homepage": "https://github.com/Vinit-source/Project-Euler-Companion-Unofficial#readme",
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#1d2a3d",
