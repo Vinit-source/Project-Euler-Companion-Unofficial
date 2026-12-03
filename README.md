@@ -3,9 +3,7 @@
 Solve Project Euler without leaving VS Code. Read a problem, write your solution beside it, run it,
 submit your answer, and watch your solved list fill in.
 
-> **Unofficial, and built with the site in mind.** Euler Companion is an independent extension, not
-> made by Project Euler. The Project Euler team knows how it uses the site and has said they have no
-> issue with it signing in, syncing and submitting answers. It has **no AI features**: it never
+> **Unofficial VS Code extension, built with the site in mind:** Euler Companion is an independent unofficial extension published with the consent of the official [Project Euler](https://projecteuler.net) team. The Project Euler team knows how it uses the site and has consented to its use with it signing in, syncing and submitting answers. It has **no AI features**: it never
 > suggests, computes or looks up an answer. Your solutions and answers are your own.
 
 ## What it does
