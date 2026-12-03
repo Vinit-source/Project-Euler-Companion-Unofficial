@@ -207,7 +207,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		}
 	});
 
-	// Account Features (switched off in release builds; docs/adr/0002)
+	// Account Features (on since the Project Euler team approved them; docs/adr/0002)
 	const accountOn = features.sync || features.submit;
 	if (accountOn) {
 		void session.hasSession().then((has) => setSignedInContext(has));

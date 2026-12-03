@@ -24,7 +24,7 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
 | 11 | No telemetry; no host other than `projecteuler.net` | `client.ts` is the only network code; the sign-in browser starts with `--disable-background-networking --disable-component-update --disable-sync --no-pings` | Task 9 bundle check: `grep` of the minified `dist/extension.js` finds `https://projecteuler.net` as the only requested URL. The other URL strings are KaTeX's SVG/MathML namespaces and library warning text. There is no `http`/`https`/`net`/`tls` require; the only `fetch` is the injected `globalThis.fetch` | ☑ |
 | 12 | Confirmed answers never written to disk; solved status only in extension storage; never moves or changes a file | `submit.ts` (never logs or stores the value); `src/progress/store.ts` (globalState only); no code path touches files on a status change | Unit: `submit.test.ts` "keeps the answer out of every log line and out of stored state", "writes no files…"; `account/sync.test.ts` "moves and changes no file…" | ☑ for the extension's own writes. **Owner decision:** Run Solution's stdout goes to the *Euler Companion* output channel (PLAN 6.4 "Running"), and VS Code saves output channels in its log folder, so a printed answer reaches disk there |
 | 13 | No install scripts, no runtime downloads, lockfile committed | `package.json` has no install lifecycle scripts; runtime dependencies (`sanitize-html`, `katex`, `node-html-parser`) have none and are bundled; `package-lock.json` is committed; the browser finder only looks for installed browsers | `npm audit --omit=dev`: 0 vulnerabilities. `.vsix` contents: `dist/`, `media/`, manifest and docs only | ☑ |
-| 14 | Sync and submit ship switched off | `src/features.ts` (`FEATURES = { sync: false, submit: false }`; env override only in Development or Test mode, never in an installed .vsix, which runs in Production); command handlers check the flag; `package.json` `when` clauses | Unit: `features.test.ts` "ships with sync and submit switched off", "ignores the env variable outside development"; minified bundle contains `sync:!1,submit:!1` | ☑ |
+| 14 | Sync and submit ship switched off *(superseded 2026-12-03: approved by the Project Euler team, on from v0.4.0; docs/adr/0002 "Outcome")* | `src/features.ts` (`FEATURES = { sync: false, submit: false }`; env override only in Development or Test mode, never in an installed .vsix, which runs in Production); command handlers check the flag; `package.json` `when` clauses | Unit: `features.test.ts` "ships with sync and submit switched off", "ignores the env variable outside development"; minified bundle contains `sync:!1,submit:!1` | ☑ |
 
 ## Changes made after the Task 9 review
 
@@ -55,6 +55,13 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
 
 - The development-only `minimal=` probe and its start-up switch were removed. The installed
   extension contains no development-only commands.
+
+## Changes made in v0.4.0
+
+- **Item 14:** the Project Euler team approved Sync and Submit, so `FEATURES` is `{ sync: true,
+  submit: true }`. Every other item applies unchanged to the now-shipping account features. Tests:
+  `features.test.ts` "ships with sync and submit switched on…"; the extension-host CodeLens test now
+  expects the Submit Answer button.
 
 ## Known limits, not fixed
 

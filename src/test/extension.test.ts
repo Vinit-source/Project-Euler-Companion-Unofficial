@@ -174,8 +174,8 @@ suite('Solution File buttons', () => {
 			}
 			assert.ok(found.includes('eulerCompanion.runSolution'), `no Run Solution lens, got: ${found.join(', ')}`);
 			assert.ok(found.includes('eulerCompanion.openProblem'));
-			// Submit is switched off in this build, so its button must not appear.
-			assert.ok(!found.includes('eulerCompanion.submitAnswer'));
+			// Submit is on in release builds, so its button appears beside Run Solution.
+			assert.ok(found.includes('eulerCompanion.submitAnswer'), `no Submit Answer lens, got: ${found.join(', ')}`);
 
 			assert.deepStrictEqual(await titles(notes), [], 'a file that is not a Solution File got buttons');
 			assert.deepStrictEqual(await titles(outside), [], 'a file outside the Solutions Folder got buttons');

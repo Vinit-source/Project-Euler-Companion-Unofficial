@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0
+## 0.4.0
 
 First public release.
 
@@ -14,8 +14,13 @@ First public release.
   `data/`.
 - **Run Solution** from the ▷ button above the first line of a Solution File, or in the editor's title
   bar. It runs only in trusted workspaces, without a shell, and stops at a time limit.
-- **Mark as Solved** and **Mark as Unsolved**, stored in VS Code's extension storage. Your files are
+- **Sign In** in a separate browser window with a fresh profile; the extension never sees your
+  password.
+- **Submit Answer** above a Solution File, or **Submit this answer** after a clean run. You confirm
+  the exact answer once and it is sent once. A correct answer marks the problem solved; after a wrong
+  one, the next submission waits 60 seconds.
+- **Sync** picks up the problems you have solved on projecteuler.net: by itself at most once an hour
+  when you open the sidebar or sign in, and whenever you click the Sync button.
+- **Mark as Solved** and **Mark as Unsolved** for setting your solved list by hand. Your files are
   never moved or changed.
 - Its icon is *e*<sup>*iπ*</sup> on navy; the sidebar shows the *e* with a dot.
-- Signing in, syncing your solved list and submitting answers are built but switched off, and are
-  not a setting. They stay off until the Project Euler team says they are acceptable.

@@ -1,12 +1,13 @@
 // Feature switches (PLAN.md section 5.5, docs/adr/0002). These are the release defaults and are
-// deliberately not user settings. Only a development host can turn them on, via an env variable.
+// deliberately not user settings. The Project Euler team approved Sync and Submit on 2026-12-03,
+// so both are on. A development host can still force a switch on via an env variable.
 
 export interface Features {
 	readonly sync: boolean;
 	readonly submit: boolean;
 }
 
-export const FEATURES: Features = Object.freeze({ sync: false, submit: false });
+export const FEATURES: Features = Object.freeze({ sync: true, submit: true });
 
 export const DEV_FEATURES_ENV = 'EULER_COMPANION_DEV_FEATURES';
 

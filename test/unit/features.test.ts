@@ -4,18 +4,17 @@ import { redact } from '../../src/log';
 import { USER_AGENT } from '../../src/constants';
 
 describe('features', () => {
-	it('ships with sync and submit switched off', () => {
-		expect(FEATURES).toEqual({ sync: false, submit: false });
+	it('ships with sync and submit switched on, as approved by the Project Euler team', () => {
+		expect(FEATURES).toEqual({ sync: true, submit: true });
 	});
 
-	it('ignores the env variable outside development', () => {
-		expect(resolveFeatures(false, { EULER_COMPANION_DEV_FEATURES: 'sync,submit' })).toEqual({ sync: false, submit: false });
+	it('uses the release switches outside development, whatever the env variable says', () => {
+		expect(resolveFeatures(false, { EULER_COMPANION_DEV_FEATURES: '' })).toEqual(FEATURES);
 	});
 
-	it('lets a development host turn features on', () => {
-		expect(resolveFeatures(true, { EULER_COMPANION_DEV_FEATURES: 'sync' })).toEqual({ sync: true, submit: false });
+	it('in development, keeps the release switches and adds any named in the env variable', () => {
+		expect(resolveFeatures(true, {})).toEqual(FEATURES);
 		expect(resolveFeatures(true, { EULER_COMPANION_DEV_FEATURES: ' Submit , sync ' })).toEqual({ sync: true, submit: true });
-		expect(resolveFeatures(true, {})).toEqual({ sync: false, submit: false });
 	});
 });
 

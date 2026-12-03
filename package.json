@@ -1,8 +1,8 @@
 {
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
-  "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.3.0",
+  "description": "Unofficial companion for Project Euler: read problems, run your solutions, submit answers and sync your solved list",
+  "version": "0.4.0",
   "publisher": "vinitgore",
   "license": "MIT",
   "icon": "media/icon.png",

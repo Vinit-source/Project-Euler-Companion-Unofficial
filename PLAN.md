@@ -161,6 +161,12 @@ read: `minimal=solved` and `minimal=profile` give the member's solve history, an
   v0.2.0), and neither has the empty-reply path (`minimal=connected`, then `/about`).
 - Sign-out, `keep_alive` renewal and session length not yet observed.
 
+### Approval (2026-12-03)
+
+The team's second reply: no issue with the extension submitting answers ("essentially just using a
+browser under the hood of VS Code"), and an offer to help with further API calls. Sync and Submit
+are on in release builds from v0.4.0 (docs/adr/0002, "Outcome").
+
 ### Release preparation (2026-12-03, v0.3.0)
 
 - Publisher `vinitgore`. Marketplace icon: *e*<sup>*iπ*</sup> on navy (`media/brand/`); sidebar
