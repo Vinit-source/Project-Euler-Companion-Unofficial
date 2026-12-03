@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
-const EXTENSION_ID = 'TODO-publisher.euler-companion';
+const EXTENSION_ID = 'vinitgore.euler-companion';
 
 const EXPECTED_COMMANDS = [
 	'eulerCompanion.openProblem',

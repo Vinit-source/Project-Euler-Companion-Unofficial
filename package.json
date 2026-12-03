@@ -2,8 +2,8 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read, code, run and track problems",
-  "version": "0.2.4",
-  "publisher": "TODO-publisher",
+  "version": "0.3.0",
+  "publisher": "vinitgore",
   "license": "MIT",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -19,8 +19,14 @@
   ],
   "keywords": [
     "project euler",
+    "euler",
     "mathematics",
-    "programming puzzles"
+    "math",
+    "programming puzzles",
+    "competitive programming",
+    "python",
+    "javascript",
+    "problem solving"
   ],
   "extensionKind": [
     "ui"
@@ -101,11 +107,6 @@
         "title": "Submit Answer",
         "category": "Euler",
         "icon": "$(send)"
-      },
-      {
-        "command": "eulerCompanion.devProbeMinimal",
-        "title": "Probe minimal= Pages (development only)",
-        "category": "Euler"
       }
     ],
     "viewsContainers": {
@@ -146,10 +147,6 @@
         {
           "command": "eulerCompanion.submitAnswer",
           "when": "eulerCompanion.feature.submit"
-        },
-        {
-          "command": "eulerCompanion.devProbeMinimal",
-          "when": "eulerCompanion.devProbe"
         }
       ],
       "view/title": [

@@ -161,6 +161,14 @@ read: `minimal=solved` and `minimal=profile` give the member's solve history, an
   v0.2.0), and neither has the empty-reply path (`minimal=connected`, then `/about`).
 - Sign-out, `keep_alive` renewal and session length not yet observed.
 
+### Release preparation (2026-12-03, v0.3.0)
+
+- Publisher `vinitgore`. Marketplace icon: *e*<sup>*iπ*</sup> on navy (`media/brand/`); sidebar
+  icon the *e* with a dot, one colour. The development probe is removed; CHANGELOG is one first-release entry.
+- Still the owner's: the public repository (then `repository`, `bugs`, `homepage` in
+  `package.json`), README screenshots, the first upload, and the team's reply before Sync is
+  switched on.
+
 ### Unverified — confirm in task 10, with the owner
 
 - Whether a `POST` from Node (not a browser) is accepted, and whether it needs `Origin` and

@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-const EXTENSION_ID = 'TODO-publisher.euler-companion';
+const EXTENSION_ID = 'vinitgore.euler-companion';
 
 suite('Account features switched on (development only)', () => {
 	test('a Solution File shows Run Solution and Submit Answer buttons', async function () {

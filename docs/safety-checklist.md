@@ -51,6 +51,11 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
   confirmed with `/about` before the session is cleared. Tests: `site/minimal.test.ts`,
   `account/sync.test.ts`. The member's name is never logged.
 
+## Changes made in v0.3.0 (release preparation)
+
+- The development-only `minimal=` probe and its start-up switch were removed. The installed
+  extension contains no development-only commands.
+
 ## Known limits, not fixed
 
 - KaTeX output is added after the allowlist pass, as the plan specifies ("Sanitise first, then
