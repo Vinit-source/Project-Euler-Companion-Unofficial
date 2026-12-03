@@ -63,6 +63,12 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
   `features.test.ts` "ships with sync and submit switched on…"; the extension-host CodeLens test now
   expects the Submit Answer button.
 
+## Changes made in v0.4.2
+
+- **Item 7:** a signed-in problem page with no answer form is no longer "not recognised". Submit
+  asks `minimal=solved` and, if it lists the problem, reports it as already solved. Nothing is
+  posted either way. Tests: `submit.test.ts` "a signed-in page with no answer form…".
+
 ## Known limits, not fixed
 
 - KaTeX output is added after the allowlist pass, as the plan specifies ("Sanitise first, then

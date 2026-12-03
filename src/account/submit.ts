@@ -4,8 +4,8 @@ import type { Logger } from '../log';
 import { noopLogger } from '../log';
 import type { ProgressStore } from '../progress/store';
 import type { PeClient } from '../site/client';
-import { SignedOutError } from '../site/errors';
-import { classifySubmitResult, describeProblemPage, parseProblemPage } from '../site/parse';
+import { PageChangedError, SignedOutError } from '../site/errors';
+import { classifySubmitResult, describeProblemPage, parseMinimalSolved, parseProblemPage } from '../site/parse';
 import { paths } from '../site/urls';
 import type { Cooldown } from './cooldown';
 import type { LockedSession } from './sync';
@@ -84,6 +84,20 @@ export class SubmitService {
 		}
 	}
 
+	/** Solved ids from `minimal=solved`; empty when the reply is empty or not recognised. Never logged. */
+	private async solvedOnSite(): Promise<number[]> {
+		const { client, session } = this.deps;
+		const res = await client.getAuthed(paths.minimalSolved, session);
+		try {
+			return parseMinimalSolved(res.body);
+		} catch (err) {
+			if (err instanceof PageChangedError) {
+				return [];
+			}
+			throw err;
+		}
+	}
+
 	private coolingDown(): SubmitOutcome | undefined {
 		const ms = this.deps.cooldown.remainingMs();
 		return ms > 0 ? { kind: 'coolingDown', secondsLeft: Math.ceil(ms / 1000) } : undefined;
@@ -131,7 +145,16 @@ export class SubmitService {
 				this.log(`submit: problem ${id} → signed out`);
 				throw new SignedOutError();
 			}
-			if (page.kind === 'unknown') {
+			if (page.kind === 'noAnswerForm') {
+				// No answer form while signed in: the site shows none for a solved problem. Confirm
+				// with the tiny minimal=solved list rather than trusting the page's wording.
+				if ((await this.solvedOnSite()).includes(id)) {
+					await progress.markSolved(id);
+					this.log(`submit: problem ${id} → already solved (no answer form; minimal=solved lists it)`);
+					return { kind: 'alreadySolved' };
+				}
+			}
+			if (page.kind === 'unknown' || page.kind === 'noAnswerForm') {
 				this.log(`submit: problem ${id} → page not recognised; its outline (no values):`);
 				for (const line of describeProblemPage(body, id)) {
 					this.log(`submit: page outline: ${line}`);

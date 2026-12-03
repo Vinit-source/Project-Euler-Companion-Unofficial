@@ -82,7 +82,7 @@ The extension talks only to `https://projecteuler.net`. There is no telemetry an
 | You create a Solution File for a problem with data files | the linked `/resources/documents/...` files |
 | Right after you sign in, to check it worked | `/minimal=connected`, which replies with your username |
 | You click Sync; or, at most once an hour, when you first open the sidebar in a window or have just signed in | `/minimal=solved`, the list of problems you have solved. Only if that list is empty: `/minimal=connected`, to tell "nothing solved" from "signed out", then `/about` if that is empty too |
-| You submit an answer | `/problem=N`, then one post of its answer form |
+| You submit an answer | `/problem=N`, then one post of its answer form. If the page has no answer form, `/minimal=solved` instead, to check whether you have already solved it |
 | You sign out | `/about`, then one post of its sign-out form |
 
 Requests are spaced at least 1.5 seconds apart within a window, never run in parallel, and carry a

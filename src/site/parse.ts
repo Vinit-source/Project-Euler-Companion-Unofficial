@@ -170,6 +170,8 @@ export type ProblemPage =
 	| { kind: 'signedOut' }
 	| { kind: 'solved' } // never returns the answer value
 	| { kind: 'open'; field: string; csrfToken: string }
+	/** Signed in, no answer form of any kind, no "Completed on": most likely solved; confirm elsewhere. */
+	| { kind: 'noAnswerForm' }
 	| { kind: 'unknown' };
 
 const PROBLEM_ACTION_RE = /^\/?problem=\d+$/;
@@ -215,8 +217,11 @@ export function parseProblemPage(html: string, id: number): ProblemPage {
 	if (open.length === 1 && !completed) {
 		return { kind: 'open', field: open[0].field, csrfToken: open[0].csrfToken };
 	}
-	if (completed && !anyAnswerForm) {
-		return { kind: 'solved' };
+	if (!anyAnswerForm) {
+		// The real solved page differs from the hand-written fixture (Task 10), so "Completed on"
+		// is not relied on alone: a signed-in page with no answer form is reported as such, and
+		// the caller confirms with minimal=solved before calling it solved.
+		return completed ? { kind: 'solved' } : { kind: 'noAnswerForm' };
 	}
 	return { kind: 'unknown' };
 }

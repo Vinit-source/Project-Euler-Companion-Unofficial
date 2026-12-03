@@ -161,6 +161,13 @@ read: `minimal=solved` and `minimal=profile` give the member's solve history, an
   v0.2.0), and neither has the empty-reply path (`minimal=connected`, then `/about`).
 - Sign-out, `keep_alive` renewal and session length not yet observed.
 
+### Already-solved pages (2026-12-03, v0.4.2)
+
+The real solved-problem page did not match the hand-written fixture's "Completed on", and no
+outline of it was captured. `parseProblemPage` now returns `noAnswerForm` for a signed-in page
+with no answer form; Submit then confirms with `minimal=solved` and reports "already solved", or
+logs the outline. Nothing is posted in either case.
+
 ### Approval (2026-12-03)
 
 The team's second reply: no issue with the extension submitting answers ("essentially just using a

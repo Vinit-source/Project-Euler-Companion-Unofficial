@@ -155,9 +155,9 @@ describe('parseProblemPage', () => {
 		expect(parseProblemPage(fixture('problem-open.html'), 50)).toEqual({ kind: 'unknown' });
 	});
 
-	it('returns unknown for a signed-in page with neither form nor solved marker', () => {
-		expect(parseProblemPage(fixture('submit-unattended-only.html'), 1)).toEqual({ kind: 'unknown' });
-		expect(parseProblemPage(fixture('progress.html'), 1)).toEqual({ kind: 'unknown' });
+	it('returns noAnswerForm for a signed-in page with neither form nor solved marker', () => {
+		expect(parseProblemPage(fixture('submit-unattended-only.html'), 1)).toEqual({ kind: 'noAnswerForm' });
+		expect(parseProblemPage(fixture('progress.html'), 1)).toEqual({ kind: 'noAnswerForm' });
 	});
 
 	it('returns unknown when the answer form has no csrf token or the wrong field', () => {

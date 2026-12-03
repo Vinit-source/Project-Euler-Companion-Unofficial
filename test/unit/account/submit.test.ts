@@ -223,10 +223,30 @@ describe('SubmitService', () => {
 	});
 
 	it('an unrecognised problem page sends no POST', async () => {
-		const s = setup({ gets: [fixture('submit-correct.html')] });
+		const s = setup({ gets: [fixture('submit-correct.html'), ''] });
 		expect(await s.service.submit(5)).toEqual({ kind: 'pageUnknown' });
-		expect(s.client.calls.map((c) => c.method)).toEqual(['GET']);
+		expect(s.client.calls.map((c) => c.method)).toEqual(['GET', 'GET']);
 		expect(s.progress.solvedIds()).toEqual([]);
+	});
+
+	it('a signed-in page with no answer form, listed by minimal=solved, is already solved; nothing posted', async () => {
+		const noForm = fixture('submit-unattended-only.html');
+		const s = setup({ gets: [noForm, fixture('minimal-solved.txt')] });
+		expect(await s.service.submit(7)).toEqual({ kind: 'alreadySolved' });
+		expect(s.client.calls).toEqual([
+			{ method: 'GET', path: '/problem=7', inLock: true },
+			{ method: 'GET', path: '/minimal=solved', inLock: true },
+		]);
+		expect(s.progress.solvedIds()).toEqual([7]);
+		expect(s.logs.join('\n')).not.toContain(ANSWER);
+	});
+
+	it('a page with no answer form that minimal=solved does not list stays unrecognised, with an outline', async () => {
+		const s = setup({ gets: [fixture('submit-unattended-only.html'), fixture('minimal-solved.txt')] });
+		expect(await s.service.submit(8)).toEqual({ kind: 'pageUnknown' });
+		expect(s.client.calls.map((c) => c.method)).toEqual(['GET', 'GET']);
+		expect(s.progress.solvedIds()).toEqual([]);
+		expect(s.logs.some((l) => l.includes('page outline:'))).toBe(true);
 	});
 
 	it('wrong starts a cool-down that survives re-creating the Cooldown and the service, and refuses before any prompt', async () => {
