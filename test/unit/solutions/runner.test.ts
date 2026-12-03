@@ -40,7 +40,7 @@ describe('buildArgv', () => {
 	it('picks the interpreter by extension', () => {
 		expect(buildArgv('/pe/0015-a.py', 15, [], 'darwin')).toEqual(['python3', '/pe/0015-a.py']);
 		expect(buildArgv('/pe/0015-a.py', 15, [], 'linux')).toEqual(['python3', '/pe/0015-a.py']);
-		expect(buildArgv('C:\\pe\\0015-a.py', 15, [], 'win32')).toEqual(['python', 'C:\\pe\\0015-a.py']);
+		expect(buildArgv('C:\\pe\\0015-a.py', 15, [], 'win32')).toEqual(['py', '-3', 'C:\\pe\\0015-a.py']);
 		expect(buildArgv('/pe/0015-a.js', 15, [], 'darwin')).toEqual(['node', '/pe/0015-a.js']);
 		expect(buildArgv('/pe/0015-a.mjs', 15, [], 'darwin')).toEqual(['node', '/pe/0015-a.mjs']);
 		expect(buildArgv('/pe/0015-a.rb', 15, [], 'darwin')).toBeUndefined();

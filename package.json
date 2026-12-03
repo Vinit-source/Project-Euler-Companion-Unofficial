@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read problems, run your solutions, submit answers and sync your solved list",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "publisher": "vinitgore",
   "license": "MIT",
   "repository": {
@@ -25,6 +25,7 @@
     "Education",
     "Other"
   ],
+  "pricing": "Free",
   "keywords": [
     "project euler",
     "euler",
@@ -142,11 +143,11 @@
         },
         {
           "command": "eulerCompanion.signIn",
-          "when": "eulerCompanion.feature.account"
+          "when": "eulerCompanion.feature.account && !eulerCompanion.signedIn"
         },
         {
           "command": "eulerCompanion.signOut",
-          "when": "eulerCompanion.feature.account"
+          "when": "eulerCompanion.feature.account && eulerCompanion.signedIn"
         },
         {
           "command": "eulerCompanion.syncProgress",
@@ -270,7 +271,13 @@
           "description": "Path to a Chromium-based browser (Chrome, Edge, Brave or Chromium) used for signing in. Empty means search the standard locations."
         }
       }
-    }
+    },
+    "viewsWelcome": [
+      {
+        "view": "eulerCompanion.problems",
+        "contents": "Loading the problem list from Project Euler…\nIf it doesn't appear, check your connection and try again.\n[Refresh Problem List](command:eulerCompanion.refreshProblems)"
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run package",
@@ -285,7 +292,8 @@
     "check-types": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vscode-test",
-    "test:unit": "tsc -p test/unit --noEmit && vitest run"
+    "test:unit": "tsc -p test/unit --noEmit && vitest run",
+    "vsix": "vsce package --no-dependencies"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

@@ -1,0 +1,44 @@
+# Type-check, lint, unit tests, VS Code integration tests and a .vsix build on every push and pull
+# request. No secrets are used and nothing is published. Tests use fixtures and a fake fetch; none
+# of them contact projecteuler.net.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check-types
+      - run: npm run lint
+      - run: npm run test:unit
+      - name: VS Code integration tests (Linux needs a virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm test
+      - name: VS Code integration tests
+        if: runner.os != 'Linux'
+        run: npm test
+      - name: Build the .vsix
+        if: runner.os == 'Linux'
+        run: npx vsce package --no-dependencies
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: vsix
+          path: '*.vsix'

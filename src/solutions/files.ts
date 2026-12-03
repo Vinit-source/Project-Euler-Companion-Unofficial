@@ -205,3 +205,14 @@ export async function listSolutionFolder(folder: string): Promise<string[]> {
 		throw err;
 	}
 }
+
+/**
+ * True when two file-system paths name the same place. Windows and macOS file systems are normally
+ * case-insensitive, and VS Code spells a Windows drive letter in lower case while Node does not.
+ */
+export function samePath(a: string, b: string, platform: NodeJS.Platform = process.platform): boolean {
+	const p = platform === 'win32' ? path.win32 : path.posix;
+	const ra = p.resolve(a);
+	const rb = p.resolve(b);
+	return platform === 'win32' || platform === 'darwin' ? ra.toLowerCase() === rb.toLowerCase() : ra === rb;
+}

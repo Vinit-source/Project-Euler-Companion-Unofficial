@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="media/icon.png" width="128" height="128" alt="Euler Companion icon: a cream italic e raised to a gold iπ, on a navy tile">
+</p>
+
 # Euler Companion (Unofficial)
 
 Solve Project Euler without leaving VS Code. Read a problem, write your solution beside it, run it,
@@ -88,7 +92,9 @@ The extension talks only to `https://projecteuler.net`. There is no telemetry an
 Requests are spaced at least 1.5 seconds apart within a window, never run in parallel, and carry a
 User-Agent that names this extension. Cookies are sent only with the signed-in requests in the last
 four rows. Problem text, images and the list are kept locally, so problems you have opened work
-offline. Your username and solved list are never written to the output panel or the logs.
+offline. The **Euler Companion Log** output panel lists each request (for example `GET /problem=3`)
+and each result, but never your username, cookies, tokens, answers or your list of solved problems.
+Your programs' output has its own panel, **Euler Companion**, so the two never mix.
 
 ### What is stored, and where
 

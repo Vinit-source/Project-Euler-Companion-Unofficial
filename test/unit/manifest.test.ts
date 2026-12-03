@@ -23,4 +23,16 @@ describe('manifest', () => {
 		expect(existsSync(join(__dirname, '..', '..', pkg.icon))).toBe(true);
 		expect(pkg.galleryBanner).toEqual({ color: '#1d2a3d', theme: 'dark' });
 	});
+
+	it('offers Sign In only when signed out and Sign Out only when signed in', () => {
+		const palette = Object.fromEntries(pkg.contributes.menus.commandPalette.map((m: { command: string; when: string }) => [m.command, m.when]));
+		expect(palette['eulerCompanion.signIn']).toContain('!eulerCompanion.signedIn');
+		expect(palette['eulerCompanion.signOut']).toMatch(/(^|&& )eulerCompanion\.signedIn$/);
+	});
+
+	it('shows a loading message with a Refresh link while the sidebar is empty', () => {
+		const welcome = pkg.contributes.viewsWelcome.find((w: { view: string }) => w.view === 'eulerCompanion.problems');
+		expect(welcome.contents).toContain('command:eulerCompanion.refreshProblems');
+		expect(pkg.pricing).toBe('Free');
+	});
 });

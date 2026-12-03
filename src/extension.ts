@@ -8,7 +8,7 @@ import { Cooldown } from './account/cooldown';
 import { SubmitService, type SubmitUi } from './account/submit';
 import { droppedNotice, SyncService } from './account/sync';
 import { normaliseAnswer } from './answer';
-import { DATA_SUBFOLDER, LOGIN_TIMEOUT_MS, OUTPUT_CHANNEL_NAME, PROBLEMS_VIEW_ID } from './constants';
+import { DATA_SUBFOLDER, LOG_CHANNEL_NAME, LOGIN_TIMEOUT_MS, OUTPUT_CHANNEL_NAME, PROBLEMS_VIEW_ID } from './constants';
 import { findBrowser } from './session/browserFinder';
 import { removeStaleProfiles, signInWithBrowser } from './session/loginWindow';
 import { SessionStore } from './session/store';
@@ -26,7 +26,7 @@ import { PeClient } from './site/client';
 import { NotFoundError, PageChangedError, SignedOutError } from './site/errors';
 import type { ProblemSummary } from './site/parse';
 import { findSolutionFile, inferProblemNumber, writeSolutionFileIfAbsent } from './solutions/files';
-import { configuredLanguage, currentSolutionsFolder, ensureSolutionsFolder, SolutionsIndex } from './solutions/folder';
+import { configuredLanguage, currentSolutionsFolder, ensureSolutionsFolder, samePath, SolutionsIndex } from './solutions/folder';
 import { runSolution } from './solutions/runner';
 import { ProblemTreeProvider, type TreeNode } from './ui/problemTree';
 import { SolutionLensProvider } from './ui/solutionLens';
@@ -64,15 +64,18 @@ interface Services {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-	// The env override works only when VS Code was started for development (F5) or by the test
-	// runner. An installed .vsix always runs in Production mode, where the switches stay off.
+	// Release switches (both on since the Project Euler team approved them). The env override is
+	// read only when VS Code was started for development (F5) or by the test runner.
 	const features = resolveFeatures(context.extensionMode !== vscode.ExtensionMode.Production, process.env);
 	void vscode.commands.executeCommand('setContext', 'eulerCompanion.feature.sync', features.sync);
 	void vscode.commands.executeCommand('setContext', 'eulerCompanion.feature.submit', features.submit);
 	void vscode.commands.executeCommand('setContext', 'eulerCompanion.feature.account', features.sync || features.submit);
 
 	const output = vscode.window.createOutputChannel(OUTPUT_CHANNEL_NAME);
-	const log = makeLogger((line) => output.appendLine(`[${new Date().toISOString()}] ${line}`));
+	// A separate log channel, so a program's printed answer and the extension's request log never mix.
+	const logChannel = vscode.window.createOutputChannel(LOG_CHANNEL_NAME, { log: true });
+	context.subscriptions.push(logChannel);
+	const log = makeLogger((line) => logChannel.info(line));
 	const storageDir = context.globalStorageUri.fsPath;
 	void fs.mkdir(storageDir, { recursive: true }).catch(() => undefined);
 	const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -210,7 +213,11 @@ export function activate(context: vscode.ExtensionContext): void {
 	// Account Features (on since the Project Euler team approved them; docs/adr/0002)
 	const accountOn = features.sync || features.submit;
 	if (accountOn) {
-		void session.hasSession().then((has) => setSignedInContext(has));
+		void session.hasSession().then(
+			(has) => setSignedInContext(has),
+			// No usable keychain (common on Linux without a keyring): act signed out.
+			() => setSignedInContext(false),
+		);
 		// Delete sign-in profiles a crash or quit may have left behind (they hold cookies).
 		void removeStaleProfiles(os.tmpdir());
 	}
@@ -241,7 +248,9 @@ export function activate(context: vscode.ExtensionContext): void {
 		}
 		const id = await resolveProblemId(s, arg);
 		if (id !== undefined) {
-			await withSignInRetry(s, () => submitCommand(s, id));
+			if (await ensureSignedIn(s)) {
+				await withSignInRetry(s, () => submitCommand(s, id));
+			}
 		}
 	});
 }
@@ -249,7 +258,13 @@ export function activate(context: vscode.ExtensionContext): void {
 /** Aborts a sign-in in progress so its browser and temporary profile are cleaned up. */
 let activeSignIn: { cancel: AbortController; done: PromiseLike<unknown> } | undefined;
 
+/** The solution run in progress, stopped on deactivate so nothing outlives the window. */
+let activeRun: AbortController | undefined;
+
 export async function deactivate(): Promise<void> {
+	// Kill a running solution (and its process group) before the extension host goes away; its
+	// time-limit timer would die with the host and leave it running.
+	activeRun?.abort();
 	const pending = activeSignIn;
 	if (pending) {
 		pending.cancel.abort();
@@ -261,7 +276,23 @@ export async function deactivate(): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 // Problem list
 
-async function loadList(s: Services, force = false): Promise<readonly ProblemSummary[] | undefined> {
+/** A load in progress, shared so the sidebar and the tree do not fetch (or fail) twice at once. */
+let listLoad: Promise<readonly ProblemSummary[] | undefined> | undefined;
+
+function loadList(s: Services, force = false): Promise<readonly ProblemSummary[] | undefined> {
+	if (!force && listLoad) {
+		return listLoad;
+	}
+	const p = loadListOnce(s, force).finally(() => {
+		if (listLoad === p) {
+			listLoad = undefined;
+		}
+	});
+	listLoad = p;
+	return p;
+}
+
+async function loadListOnce(s: Services, force: boolean): Promise<readonly ProblemSummary[] | undefined> {
 	try {
 		return await s.problems.getList({ force });
 	} catch (err) {
@@ -455,7 +486,7 @@ async function runSolutionCommand(s: Services, arg: unknown): Promise<void> {
 	}
 	const file = path.join(folder, name);
 	// Save unsaved edits to that file first.
-	const open = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'file' && d.uri.fsPath === file);
+	const open = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'file' && samePath(d.uri.fsPath, file));
 	if (open?.isDirty) {
 		await open.save();
 	}
@@ -464,9 +495,14 @@ async function runSolutionCommand(s: Services, arg: unknown): Promise<void> {
 	const runCommand = config.get<string[]>('runCommand') ?? [];
 	const timeoutSeconds = Math.min(3600, Math.max(1, config.get<number>('runTimeoutSeconds') ?? 60));
 
+	if (activeRun) {
+		void vscode.window.showInformationMessage('Euler Companion: a solution is already running. Stop it from its notification first.');
+		return;
+	}
 	s.output.show(true);
 	s.output.appendLine(`--- Run ${name} ---`);
 	const cts = new AbortController();
+	activeRun = cts;
 	const result = await vscode.window.withProgress(
 		{ location: vscode.ProgressLocation.Notification, title: `Running ${name}`, cancellable: true },
 		(_p, token) => {
@@ -484,6 +520,15 @@ async function runSolutionCommand(s: Services, arg: unknown): Promise<void> {
 				},
 				cts.signal,
 			);
+		},
+	).then(
+		(r) => {
+			activeRun = undefined;
+			return r;
+		},
+		(err: unknown) => {
+			activeRun = undefined;
+			throw err;
 		},
 	);
 	switch (result.kind) {
@@ -524,7 +569,9 @@ async function runSolutionCommand(s: Services, arg: unknown): Promise<void> {
  * valid answer, and the problem is not already marked Solved.
  */
 function offerSubmitFromRun(s: Services, id: number, exitCode: number | null, lastLine: string | undefined): void {
-	if (!s.features.submit || exitCode !== 0 || lastLine === undefined || s.progress.isSolved(id)) {
+	// The untouched template prints None (Python) or null/undefined (JavaScript): not an answer.
+	const placeholder = lastLine !== undefined && /^(none|null|undefined)$/i.test(lastLine.trim());
+	if (!s.features.submit || exitCode !== 0 || lastLine === undefined || placeholder || s.progress.isSolved(id)) {
 		return;
 	}
 	const normalised = normaliseAnswer(lastLine);
@@ -539,7 +586,9 @@ function offerSubmitFromRun(s: Services, id: number, exitCode: number | null, la
 				return;
 			}
 			try {
-				await withSignInRetry(s, () => submitCommand(s, id, value));
+				if (await ensureSignedIn(s)) {
+					await withSignInRetry(s, () => submitCommand(s, id, value));
+				}
 			} catch (err) {
 				reportError(s, 'eulerCompanion.submitAnswer', err);
 			}
@@ -570,7 +619,7 @@ async function signIn(s: Services): Promise<boolean> {
 	const browserPath = findBrowser(configured, { platform: process.platform, env: process.env, exists: (p) => existsSync(p) });
 	if (!browserPath) {
 		const choice = await vscode.window.showErrorMessage(
-			'Euler Companion: signing in needs Chrome, Edge or Brave installed. If you have one in a non-standard place, set "eulerCompanion.browserPath".',
+			'Euler Companion: signing in needs Chrome, Edge, Brave or Chromium installed. If you have one in a non-standard place, set "eulerCompanion.browserPath".',
 			'Open Settings',
 		);
 		if (choice) {
@@ -697,6 +746,21 @@ async function clearSession(s: Services): Promise<void> {
  * Runs a signed-in command. On SignedOutError: clear the stored cookies, offer "Open" (Sign In),
  * and if sign-in succeeds repeat the command once (6.4 "When signed out").
  */
+/**
+ * Before Submit asks for an answer: with no stored session, offer Sign In first, so the member
+ * is not asked for the answer, signed in, and then asked again. True when a session is stored.
+ */
+async function ensureSignedIn(s: Services): Promise<boolean> {
+	if (await s.session.hasSession().catch(() => false)) {
+		return true;
+	}
+	const choice = await vscode.window.showInformationMessage(
+		'Euler Companion: sign in to Project Euler to submit answers.',
+		'Sign In',
+	);
+	return choice === 'Sign In' && (await signIn(s));
+}
+
 async function withSignInRetry(s: Services, run: () => Promise<void>): Promise<void> {
 	try {
 		await run();
@@ -707,8 +771,8 @@ async function withSignInRetry(s: Services, run: () => Promise<void>): Promise<v
 		}
 	}
 	await clearSession(s);
-	const choice = await vscode.window.showWarningMessage('Sign in to Project Euler to continue', 'Open');
-	if (choice !== 'Open' || !(await signIn(s))) {
+	const choice = await vscode.window.showWarningMessage('Euler Companion: sign in to Project Euler to continue.', 'Sign In');
+	if (choice !== 'Sign In' || !(await signIn(s))) {
 		return;
 	}
 	try {
@@ -742,7 +806,7 @@ function autoSyncOnce(s: Services): void {
  * page as a manual Sync would. A signed-out reply clears the stored cookies without a prompt.
  */
 async function autoSync(s: Services): Promise<void> {
-	if (!s.features.sync || !s.sync.autoSyncDue() || !(await s.session.hasSession())) {
+	if (!s.features.sync || !s.sync.autoSyncDue() || !(await s.session.hasSession().catch(() => false))) {
 		return;
 	}
 	try {
@@ -812,7 +876,7 @@ async function submitCommand(s: Services, id: number, preset?: string): Promise<
 			break;
 		case 'pageUnknown':
 			void vscode.window.showWarningMessage(
-				`Euler Companion: the page for Problem ${id} was not recognised, so nothing was sent. An outline of the page (no answers or tokens) is in the "Euler Companion" output panel.`,
+				`Euler Companion: the page for Problem ${id} was not recognised, so nothing was sent. An outline of the page (no answers or tokens) is in the "Euler Companion Log" output panel.`,
 			);
 			break;
 		case 'correct':

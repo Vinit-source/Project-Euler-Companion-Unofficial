@@ -56,7 +56,8 @@ export function buildArgv(
 	}
 	const ext = path.extname(file).toLowerCase();
 	if (ext === '.py') {
-		return [platform === 'win32' ? 'python' : 'python3', file];
+		// Windows: the `py` launcher that python.org installs, falling back to `python` (runSolution).
+		return platform === 'win32' ? ['py', '-3', file] : ['python3', file];
 	}
 	if (ext === '.js' || ext === '.mjs') {
 		return ['node', file];
@@ -136,6 +137,25 @@ export async function runSolution(opts: RunOptions, cancel?: AbortSignal): Promi
 		return { kind: 'refused', reason: 'Cancelled.' };
 	}
 
+	const first = await runArgv(argv, opts, cancel);
+	const windowsDefaultPython = opts.platform === 'win32' && opts.runCommand.length === 0 && argv[0] === 'py';
+	if (windowsDefaultPython && first.kind === 'missingInterpreter' && !cancel?.aborted) {
+		// No `py` launcher (for example Python from the Microsoft Store): try `python`.
+		const second = await runArgv(['python', opts.file], opts, cancel);
+		return isStoreAliasStub(second) ? { kind: 'missingInterpreter', command: 'python' } : second;
+	}
+	return first;
+}
+
+/**
+ * Windows' "App execution alias" stands in for `python` when Python is not installed: it prints
+ * "Python was not found…" and exits with code 9009, instead of failing to start.
+ */
+function isStoreAliasStub(result: RunResult): boolean {
+	return result.kind === 'finished' && !result.timedOut && result.exitCode === 9009;
+}
+
+function runArgv(argv: string[], opts: RunOptions, cancel?: AbortSignal): Promise<RunResult> {
 	return new Promise<RunResult>((resolve) => {
 		const started = Date.now();
 		let settled = false;

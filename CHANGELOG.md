@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2
+## 0.5.0
 
 First public release.
 
@@ -13,7 +13,10 @@ First public release.
   with the problem text and its attribution in the header, and saves the problem's data files in
   `data/`.
 - **Run Solution** from the ▷ button above the first line of a Solution File, or in the editor's title
-  bar. It runs only in trusted workspaces, without a shell, and stops at a time limit.
+  bar. It runs only in trusted workspaces, without a shell, and stops at a time limit; closing or
+  reloading the window stops it too. On Windows, Python solutions use the `py` launcher, or `python`
+  if it is missing. Program output goes to the **Euler Companion** panel and the extension's own log
+  to **Euler Companion Log**.
 - **Sign In** in a separate browser window with a fresh profile; the extension never sees your
   password.
 - **Submit Answer** above a Solution File, or **Submit this answer** after a clean run. You confirm

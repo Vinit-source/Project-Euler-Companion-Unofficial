@@ -256,3 +256,19 @@ describe('Solution Files on disk', () => {
 		expect(await listSolutionFolder(path.join(dir, 'missing'))).toEqual([]);
 	});
 });
+
+describe('samePath', () => {
+	it('matches a Windows path whatever the drive letter case (Node says C:, VS Code says c:)', async () => {
+		const { samePath } = await import('../../../src/solutions/files');
+		expect(samePath('C:\\Users\\me\\project-euler', 'c:\\Users\\me\\project-euler', 'win32')).toBe(true);
+		expect(samePath('C:\\Users\\me\\Project-Euler\\', 'c:\\users\\me\\project-euler', 'win32')).toBe(true);
+		expect(samePath('C:\\Users\\me\\project-euler', 'C:\\Users\\me\\other', 'win32')).toBe(false);
+	});
+
+	it('is case-sensitive on Linux and case-insensitive on macOS', async () => {
+		const { samePath } = await import('../../../src/solutions/files');
+		expect(samePath('/home/me/pe', '/home/me/PE', 'linux')).toBe(false);
+		expect(samePath('/home/me/pe/', '/home/me/pe', 'linux')).toBe(true);
+		expect(samePath('/Users/me/pe', '/Users/me/PE', 'darwin')).toBe(true);
+	});
+});

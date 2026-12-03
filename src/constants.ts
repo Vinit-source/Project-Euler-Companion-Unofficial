@@ -41,7 +41,10 @@ export const RECENT_COUNT = 10;
 /** Run Solution keeps the last stdout line as a suggested Answer only if it is this short. */
 export const SUGGESTION_MAX_LENGTH = 30;
 
+/** Your programs' output (Run Solution). */
 export const OUTPUT_CHANNEL_NAME = 'Euler Companion';
+/** The extension's own log: requests, results, sign-in steps. Never values (see log.ts `redact`). */
+export const LOG_CHANNEL_NAME = 'Euler Companion Log';
 export const PROBLEM_VIEW_TYPE = 'eulerCompanion.problem';
 export const PROBLEMS_VIEW_ID = 'eulerCompanion.problems';
 

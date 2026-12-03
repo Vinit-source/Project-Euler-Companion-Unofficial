@@ -5,7 +5,9 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { DEFAULT_SOLUTIONS_FOLDER } from '../constants';
-import { listSolutionFolder, problemIdsWithFiles, resolveSolutionsFolder, type Language } from './files';
+import { listSolutionFolder, problemIdsWithFiles, resolveSolutionsFolder, samePath, type Language } from './files';
+
+export { samePath };
 
 const SECTION = 'eulerCompanion';
 
@@ -123,7 +125,7 @@ export class SolutionsIndex implements vscode.Disposable {
 		const folder = this.folder;
 		return (
 			folder !== undefined &&
-			path.resolve(path.dirname(fsPath)) === path.resolve(folder) &&
+			samePath(path.dirname(fsPath), folder) &&
 			problemIdsWithFiles([path.basename(fsPath)]).size > 0
 		);
 	}
@@ -155,7 +157,10 @@ export class SolutionsIndex implements vscode.Disposable {
 	private async reset(): Promise<void> {
 		this.watcher?.dispose();
 		this.watcher = undefined;
-		this.folder = currentSolutionsFolder();
+		const configured = currentSolutionsFolder();
+		// Store it in VS Code's own spelling (lower-case drive letter on Windows), so the paths given
+		// to `when` clauses and compared with editor URIs match exactly.
+		this.folder = configured === undefined ? undefined : vscode.Uri.file(configured).fsPath;
 		if (this.folder) {
 			const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(this.folder), '*'));
 			w.onDidCreate(() => this.scheduleRescan());

@@ -24,7 +24,7 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
 | 11 | No telemetry; no host other than `projecteuler.net` | `client.ts` is the only network code; the sign-in browser starts with `--disable-background-networking --disable-component-update --disable-sync --no-pings` | Task 9 bundle check: `grep` of the minified `dist/extension.js` finds `https://projecteuler.net` as the only requested URL. The other URL strings are KaTeX's SVG/MathML namespaces and library warning text. There is no `http`/`https`/`net`/`tls` require; the only `fetch` is the injected `globalThis.fetch` | ☑ |
 | 12 | Confirmed answers never written to disk; solved status only in extension storage; never moves or changes a file | `submit.ts` (never logs or stores the value); `src/progress/store.ts` (globalState only); no code path touches files on a status change | Unit: `submit.test.ts` "keeps the answer out of every log line and out of stored state", "writes no files…"; `account/sync.test.ts` "moves and changes no file…" | ☑ for the extension's own writes. **Owner decision:** Run Solution's stdout goes to the *Euler Companion* output channel (PLAN 6.4 "Running"), and VS Code saves output channels in its log folder, so a printed answer reaches disk there |
 | 13 | No install scripts, no runtime downloads, lockfile committed | `package.json` has no install lifecycle scripts; runtime dependencies (`sanitize-html`, `katex`, `node-html-parser`) have none and are bundled; `package-lock.json` is committed; the browser finder only looks for installed browsers | `npm audit --omit=dev`: 0 vulnerabilities. `.vsix` contents: `dist/`, `media/`, manifest and docs only | ☑ |
-| 14 | Sync and submit ship switched off *(superseded 2026-12-03: approved by the Project Euler team, on from v0.4.0; docs/adr/0002 "Outcome")* | `src/features.ts` (`FEATURES = { sync: false, submit: false }`; env override only in Development or Test mode, never in an installed .vsix, which runs in Production); command handlers check the flag; `package.json` `when` clauses | Unit: `features.test.ts` "ships with sync and submit switched off", "ignores the env variable outside development"; minified bundle contains `sync:!1,submit:!1` | ☑ |
+| 14 | Sync and submit ship switched off *(superseded 2026-12-03: approved by the Project Euler team, on from v0.4.0; docs/adr/0002 "Outcome")* | `src/features.ts` (`FEATURES = { sync: true, submit: true }` since v0.4.0; the env override is read only in Development or Test mode); command handlers check the flag; `package.json` `when` clauses | Unit: `features.test.ts` "ships with sync and submit switched on…", "uses the release switches outside development…"; minified bundle contains `sync:!0,submit:!0` since v0.4.0 | ☑ |
 
 ## Changes made after the Task 9 review
 
@@ -68,6 +68,25 @@ item broken in normal use, and a number of weaker edge paths. The fixes are list
 - **Item 7:** a signed-in problem page with no answer form is no longer "not recognised". Submit
   asks `minimal=solved` and, if it lists the problem, reports it as already solved. Nothing is
   posted either way. Tests: `submit.test.ts` "a signed-in page with no answer form…".
+
+## Changes made in v0.5.0 (production review)
+
+An independent production-readiness review found no security blocker. Fixed:
+
+- **Item 10:** a running solution is killed when the window reloads or closes (`deactivate`), and
+  only one runs at a time. Windows defaults to `py -3`, then `python`, and treats the Microsoft
+  Store's placeholder `python` (exit code 9009) as "not installed".
+- Solution File paths are compared with `samePath` (Windows drive-letter case, case-insensitive
+  file systems), so the buttons and save-before-run work with Windows' default folder.
+- Submit offers Sign In before asking for the answer, so a signed-out member is not asked twice.
+- A failing SecretStorage (Linux without a keyring) is treated as signed out, not an unhandled
+  rejection.
+- **Item 12:** the extension's log has its own panel, **Euler Companion Log**, apart from program
+  output. The README states exactly what the log contains (request paths and results, never names,
+  cookies, tokens, answers or the solved list).
+- The empty sidebar shows a loading message with a Refresh link; concurrent list loads share one
+  request; Sign In and Sign Out appear in the Command Palette only when they apply; "Submit this
+  answer" is not offered for the template's `None`/`null` output.
 
 ## Known limits, not fixed
 

@@ -20,3 +20,5 @@ GLOSSARY.md
 **/.vscode-test.*
 *.vsix
 media/brand/**
+.github/**
+SECURITY.md
