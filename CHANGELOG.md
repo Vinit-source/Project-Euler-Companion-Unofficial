@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- On Windows, a solution stopped at the time limit or by you is reported as killed (signal SIGKILL),
+  as on macOS and Linux, instead of as "exit code 1".
+
 ## 0.5.1
 
 - The README no longer has a Branding section.

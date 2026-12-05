@@ -162,6 +162,7 @@ function runArgv(argv: string[], opts: RunOptions, cancel?: AbortSignal): Promis
 		let exited = false;
 		let timedOut = false;
 		let killed = false;
+		let killedWhileRunning = false;
 		let endsWithNewline = true;
 		let tail = '';
 		let timer: NodeJS.Timeout | undefined;
@@ -184,6 +185,7 @@ function runArgv(argv: string[], opts: RunOptions, cancel?: AbortSignal): Promis
 		const kill = (): void => {
 			if (!killed) {
 				killed = true;
+				killedWhileRunning = !exited;
 				killTree(child, opts.platform);
 			}
 		};
@@ -254,6 +256,12 @@ function runArgv(argv: string[], opts: RunOptions, cancel?: AbortSignal): Promis
 			const elapsedMs = Date.now() - started;
 			if (!endsWithNewline) {
 				opts.output.append('\n');
+			}
+			if (killedWhileRunning && opts.platform === 'win32') {
+				// taskkill /F ends the process with exit code 1 and no signal. Report it as on
+				// macOS and Linux, so a forced stop never looks like the program's own exit code.
+				code = null;
+				signal = 'SIGKILL';
 			}
 			const status = signal ? `signal ${signal}` : `exit code ${code}`;
 			opts.output.appendLine(

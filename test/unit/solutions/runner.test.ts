@@ -218,6 +218,16 @@ describe('runSolution', () => {
 		expect(o.output.lines.at(-1)).not.toMatch(/timed out/);
 	});
 
+	it('reports a forced stop on Windows as SIGKILL, not as the exit code taskkill leaves', async () => {
+		// Off Windows there is no taskkill, so this also covers the fallback to child.kill().
+		const file = path.join(dir, '0011-loop.js');
+		await fs.writeFile(file, 'for (;;) {}\n');
+		const o = opts(file, { timeoutMs: 500, platform: 'win32' });
+		const r = await runSolution(o);
+		expect(r).toMatchObject({ kind: 'finished', timedOut: true, exitCode: null, signal: 'SIGKILL' });
+		expect(o.output.lines.at(-1)).toMatch(/killed \(signal SIGKILL\)/);
+	});
+
 	it('does not hang when a finished script leaves a background process holding stdout', async () => {
 		const pidFile = path.join(dir, 'bg.pid');
 		const file = path.join(dir, '0010-bg.js');
