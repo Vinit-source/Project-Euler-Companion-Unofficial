@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- The README no longer has a Branding section.
+
 ## 0.5.0
 
 First public release.

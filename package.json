@@ -2,7 +2,7 @@
   "name": "euler-companion",
   "displayName": "Euler Companion (Unofficial)",
   "description": "Unofficial companion for Project Euler: read problems, run your solutions, submit answers and sync your solved list",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "vinitgore",
   "license": "MIT",
   "repository": {
